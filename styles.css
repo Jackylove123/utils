@@ -2329,11 +2329,90 @@ a:focus-visible,
   .data-key {
     width: auto;
   }
-  .omni-trigger {
-    max-width: 210px;
+  .header {
+    padding: 0 12px;
+    gap: 8px;
   }
-  .shortcut-hint {
+  .header-left {
+    gap: 8px;
+  }
+  .wordmark {
+    font-size: 17px;
+    gap: 7px;
+  }
+  .omni-trigger {
+    max-width: none;
+    min-width: 0;
+    padding: 0 10px;
+  }
+  .omni-trigger-left span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .shortcut-hint,
+  .ctrl-sep {
     display: none;
+  }
+  .tool-head {
+    gap: 12px;
+    padding-bottom: 14px;
+  }
+  .tool-head-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+  }
+  .tool-title {
+    font-size: 22px;
+  }
+  .tool-sub {
+    font-size: var(--text-sm);
+  }
+  .tool-head-actions {
+    width: 100%;
+  }
+  .tool-head-actions .btn {
+    flex: 1;
+  }
+  .clock-stage {
+    padding: 20px 18px;
+    gap: 14px;
+  }
+  .clock-sub {
+    font-size: var(--text-sm);
+    flex-wrap: wrap;
+  }
+  .cal-popover {
+    width: min(300px, calc(100vw - 32px));
+    max-width: calc(100vw - 32px);
+  }
+  /* 防止 iOS Safari 聚焦输入框时自动放大页面 */
+  .input-field,
+  .editor,
+  .tz-search,
+  .cal-num,
+  .data-input {
+    font-size: 16px;
+  }
+  .clean-table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .data-row .cron-rel {
+    margin-top: 2px;
+  }
+}
+
+@media (max-width: 480px) {
+  .omni-trigger-left span {
+    display: none;
+  }
+  .omni-trigger {
+    flex: 0 0 36px;
+    width: 36px;
+    padding: 0;
+    justify-content: center;
   }
 }
 

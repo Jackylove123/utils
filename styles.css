@@ -759,6 +759,125 @@ a:focus-visible,
   font-weight: 600;
 }
 
+/* Distinct Destructive Clear Button */
+.btn-clear {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line-strong);
+  background: var(--bg);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: var(--shadow-btn);
+  transition: background-color 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease), transform 100ms var(--ease);
+}
+
+.btn-clear svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  color: var(--ink-3);
+  transition: color 140ms var(--ease);
+}
+
+.btn-clear:hover {
+  background: var(--err-soft);
+  border-color: rgba(201, 42, 42, 0.35);
+  color: var(--err);
+}
+
+.btn-clear:hover svg {
+  color: var(--err);
+}
+
+.btn-clear:active {
+  transform: scale(0.98);
+}
+
+.btn-clear.compact {
+  height: 26px;
+  padding: 0 8px;
+  font-size: 12px;
+  box-shadow: none;
+}
+
+/* Subtle Helper Button (e.g. 示例) */
+.btn-helper {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 140ms var(--ease), border-color 140ms var(--ease), color 140ms var(--ease);
+}
+
+.btn-helper:hover {
+  background: var(--bg);
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.btn-helper:active {
+  transform: scale(0.98);
+}
+
+.btn-helper.compact {
+  height: 26px;
+  padding: 0 9px;
+  font-size: 12px;
+}
+
+.btn-helper.active {
+  background: var(--accent-soft);
+  border-color: rgba(224, 68, 28, 0.35);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.btn-helper.accent {
+  background: var(--bg);
+  border-color: var(--line-strong);
+  color: var(--accent);
+  font-weight: 600;
+  box-shadow: var(--shadow-btn);
+}
+
+.btn-helper.accent:hover {
+  background: var(--accent-soft);
+  border-color: rgba(224, 68, 28, 0.35);
+  color: var(--accent);
+}
+
+.btn-helper svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.ctrl-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--line-strong);
+  margin: 0 2px;
+  flex-shrink: 0;
+}
+
 /* Dedicated Row Copy Button */
 .btn-copy {
   height: 28px;

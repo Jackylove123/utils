@@ -486,7 +486,8 @@
     copy: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
     check: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
     pause: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>',
-    play: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>'
+    play: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>',
+    trash: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>'
   };
 
   function copyBtn(attr, label) {
@@ -539,10 +540,11 @@
                 <button type="button" class="active" data-v="code">代码</button>
                 <button type="button" data-v="tree">树形</button>
               </div>
-              <button type="button" class="btn-text" id="jsonSortBtn">键名排序</button>
-              <button type="button" class="btn-text" id="jsonEscBtn">转义</button>
-              <button type="button" class="btn-text" id="jsonUnescBtn">去转义</button>
-              <button type="button" class="btn-text accent" id="jsonToB64Btn">发往 Base64</button>
+              <span class="ctrl-sep" aria-hidden="true"></span>
+              <button type="button" class="btn-helper" id="jsonSortBtn">键名排序</button>
+              <button type="button" class="btn-helper" id="jsonEscBtn">转义</button>
+              <button type="button" class="btn-helper" id="jsonUnescBtn">去转义</button>
+              <button type="button" class="btn-helper accent" id="jsonToB64Btn">发往 Base64</button>
             </div>
             <span class="status-msg" id="jsonStatus"></span>
           </div>
@@ -552,8 +554,8 @@
               <div class="pane-head">
                 <span class="pane-label">输入</span>
                 <div class="pane-actions">
-                  <button type="button" class="btn-text" id="jsonSampleBtn">示例</button>
-                  <button type="button" class="btn-text" id="jsonClearBtn">清空</button>
+                  <button type="button" class="btn-helper compact" id="jsonSampleBtn">示例</button>
+                  <button type="button" class="btn-clear compact" id="jsonClearBtn">${ICONS.trash}<span>清空</span></button>
                 </div>
               </div>
               <textarea class="editor" id="jsonIn" spellcheck="false" placeholder='粘贴 JSON 或直接拖入 .json 文件'></textarea>
@@ -563,8 +565,8 @@
               <div class="pane-head">
                 <span class="pane-label" id="jsonOutLabel">输出（代码）</span>
                 <div class="pane-actions" id="jsonTreeActions" style="display:none;">
-                  <button type="button" class="btn-text" id="jsonExpandAll">展开</button>
-                  <button type="button" class="btn-text" id="jsonCollapseAll">折叠</button>
+                  <button type="button" class="btn-helper compact" id="jsonExpandAll">展开</button>
+                  <button type="button" class="btn-helper compact" id="jsonCollapseAll">折叠</button>
                 </div>
               </div>
               <pre class="viewer" id="jsonOut"></pre>
@@ -730,9 +732,9 @@
               <h2 class="sub-heading">时间戳转日期</h2>
               <div class="row-inline">
                 <input type="text" class="input-field mono" id="tsIn" style="flex:1;min-width:180px;" placeholder="输入秒或毫秒时间戳" />
-                <button type="button" class="btn-text" data-off="0">此刻</button>
-                <button type="button" class="btn-text" data-off="3600">+1小时</button>
-                <button type="button" class="btn-text" data-off="86400">+1天</button>
+                <button type="button" class="btn-helper" data-off="0">此刻</button>
+                <button type="button" class="btn-helper" data-off="3600">+1小时</button>
+                <button type="button" class="btn-helper" data-off="86400">+1天</button>
               </div>
               <div class="data-list">
                 <div class="data-row"><span class="data-key">识别单位</span><span class="data-val" id="tsUnit"></span></div>
@@ -781,7 +783,7 @@
                     </div>
                   </div>
                 </div>
-                <button type="button" class="btn-text" id="dtZero">今日零点</button>
+                <button type="button" class="btn-helper" id="dtZero">今日零点</button>
               </div>
               <div class="data-list">
                 <div class="data-row"><span class="data-key">秒 (10 位)</span><span class="data-val" id="dtOutSec"></span>${copyBtn('data-copy-id="dtOutSec"')}</div>
@@ -1145,8 +1147,9 @@
                 <button type="button" class="active" data-u="0">小写</button>
                 <button type="button" data-u="1">大写</button>
               </div>
-              <button type="button" class="btn-text" id="hashSample">示例</button>
-              <button type="button" class="btn-text" id="hashClear">清空</button>
+              <span class="ctrl-sep" aria-hidden="true"></span>
+              <button type="button" class="btn-helper" id="hashSample">示例</button>
+              <button type="button" class="btn-clear" id="hashClear">${ICONS.trash}<span>清空</span></button>
             </div>
             <span class="status-msg" id="hashMatch"></span>
           </div>
@@ -1249,8 +1252,9 @@
                 <button type="button" class="active" data-m="encode">编码</button>
                 <button type="button" data-m="decode">解码</button>
               </div>
-              <button type="button" class="btn-text" id="b64Safe">URL-Safe</button>
-              <button type="button" class="btn-text" id="b64Swap">交换输入输出</button>
+              <span class="ctrl-sep" aria-hidden="true"></span>
+              <button type="button" class="btn-helper" id="b64Safe">URL-Safe</button>
+              <button type="button" class="btn-helper" id="b64Swap">交换输入输出</button>
             </div>
             <span class="status-msg" id="b64Status"></span>
           </div>
@@ -1258,7 +1262,7 @@
             <section class="pane" id="b64Drop">
               <div class="pane-head">
                 <span class="pane-label" id="b64InLbl">明文或拖入图片</span>
-                <button type="button" class="btn-text" id="b64Clear">清空</button>
+                <button type="button" class="btn-clear compact" id="b64Clear">${ICONS.trash}<span>清空</span></button>
               </div>
               <textarea class="editor" id="b64In" spellcheck="false" placeholder="输入文本、Base64 字符串，或直接拖入图片"></textarea>
             </section>
@@ -1349,8 +1353,9 @@
             <div class="control-group">
               <div class="seg" id="urlMode"><button type="button" class="active" data-m="decode">解码</button><button type="button" data-m="encode">编码</button></div>
               <div class="seg" id="urlFn"><button type="button" class="active" data-f="component">Component</button><button type="button" data-f="uri">完整 URI</button></div>
-              <button type="button" class="btn-text" id="urlSample">示例</button>
-              <button type="button" class="btn-text" id="urlClear">清空</button>
+              <span class="ctrl-sep" aria-hidden="true"></span>
+              <button type="button" class="btn-helper" id="urlSample">示例</button>
+              <button type="button" class="btn-clear" id="urlClear">${ICONS.trash}<span>清空</span></button>
             </div>
           </div>
           <div class="split" style="min-height:200px;flex:0 0 auto;">
@@ -1408,8 +1413,8 @@
           ${headHtml('JWT 解析', '仅在本地解码查看声明内容，自动判定 Token 是否过期。', '<button type="button" class="btn btn-primary" id="jwtCopyP">复制 Payload</button>', ICONS.key)}
           <div class="control-bar">
             <div class="control-group">
-              <button type="button" class="btn-text" id="jwtSample">载入示例 Token</button>
-              <button type="button" class="btn-text" id="jwtClear">清空</button>
+              <button type="button" class="btn-helper" id="jwtSample">载入示例 Token</button>
+              <button type="button" class="btn-clear" id="jwtClear">${ICONS.trash}<span>清空</span></button>
             </div>
             <span class="status-msg" id="jwtStatus"></span>
           </div>
@@ -1474,9 +1479,9 @@
           ${headHtml('文本对比 Diff', '使用 LCS 算法逐行比对差异，清晰标出增删行。', '', ICONS.diff)}
           <div class="control-bar">
             <div class="control-group">
-              <button type="button" class="btn-text" id="dfSwap">交换左右</button>
-              <button type="button" class="btn-text" id="dfSample">载入示例</button>
-              <button type="button" class="btn-text" id="dfClear">清空</button>
+              <button type="button" class="btn-helper" id="dfSwap">交换左右</button>
+              <button type="button" class="btn-helper" id="dfSample">载入示例</button>
+              <button type="button" class="btn-clear" id="dfClear">${ICONS.trash}<span>清空</span></button>
             </div>
             <span class="status-msg" id="dfStat"></span>
           </div>
@@ -1543,7 +1548,7 @@
             <span class="status-msg" id="rxCnt"></span>
           </div>
           <div class="row-inline" style="gap:4px;">
-            ${presets.map((x) => `<button type="button" class="btn-text" data-p="${esc(x.p)}">${x.n}</button>`).join('')}
+            ${presets.map((x) => `<button type="button" class="btn-helper compact" data-p="${esc(x.p)}">${x.n}</button>`).join('')}
           </div>
           <div class="split" style="min-height:280px;">
             <section class="pane"><div class="pane-head"><span class="pane-label">测试文本</span></div><textarea class="editor" id="rxText" spellcheck="false">联系邮箱：hello@devkit.local 或 admin@example.org
@@ -1609,7 +1614,7 @@
               <label class="range-label">数量 <input type="range" id="genCnt" min="1" max="20" value="5" /><span class="mono" id="genCntV">5</span></label>
               <label class="range-label" id="pwdLenW" style="display:none;">长度 <input type="range" id="pwdLen" min="8" max="64" value="20" /><span class="mono" id="pwdLenV">20</span></label>
             </div>
-            <button type="button" class="btn-text accent" id="genCopyAll">全部复制</button>
+            <button type="button" class="btn-helper accent" id="genCopyAll">${ICONS.copy}<span>全部复制</span></button>
           </div>
           <div id="pwdCfg" style="display:none;" class="section-block">
             <div class="row-inline">
@@ -1685,7 +1690,7 @@
         ];
         el.innerHTML = `
           ${headHtml('进制转换', '在任意一栏输入，其余三栏即时同步换算。', '', ICONS.binary)}
-          <div class="control-bar"><span class="status-msg" id="baseMeta"></span><button type="button" class="btn-text" id="baseClear">清空</button></div>
+          <div class="control-bar"><span class="status-msg" id="baseMeta"></span><button type="button" class="btn-clear" id="baseClear">${ICONS.trash}<span>清空</span></button></div>
           <div class="data-list">
             ${defs.map((d) => `<div class="data-row"><span class="data-key">${d.l}</span><input type="text" class="data-input" id="${d.id}" data-r="${d.r}" spellcheck="false" placeholder="输入数值" />${copyBtn(`data-cb="${d.id}"`)}</div>`).join('')}
           </div>
@@ -1807,17 +1812,18 @@
           </div>
           <div class="control-bar">
             <div class="control-group">
-              <button type="button" class="btn-text" data-op="upper">全大写</button>
-              <button type="button" class="btn-text" data-op="lower">全小写</button>
-              <button type="button" class="btn-text" data-op="camel">camelCase</button>
-              <button type="button" class="btn-text" data-op="pascal">PascalCase</button>
-              <button type="button" class="btn-text" data-op="snake">snake_case</button>
-              <button type="button" class="btn-text" data-op="kebab">kebab-case</button>
-              <button type="button" class="btn-text" data-op="dedupe">行去重</button>
-              <button type="button" class="btn-text" data-op="sort">行排序</button>
-              <button type="button" class="btn-text" data-op="trim">去首尾空白</button>
+              <button type="button" class="btn-helper" data-op="upper">全大写</button>
+              <button type="button" class="btn-helper" data-op="lower">全小写</button>
+              <button type="button" class="btn-helper" data-op="camel">camelCase</button>
+              <button type="button" class="btn-helper" data-op="pascal">PascalCase</button>
+              <button type="button" class="btn-helper" data-op="snake">snake_case</button>
+              <button type="button" class="btn-helper" data-op="kebab">kebab-case</button>
+              <span class="ctrl-sep" aria-hidden="true"></span>
+              <button type="button" class="btn-helper" data-op="dedupe">行去重</button>
+              <button type="button" class="btn-helper" data-op="sort">行排序</button>
+              <button type="button" class="btn-helper" data-op="trim">去首尾空白</button>
             </div>
-            <button type="button" class="btn-text" id="txClear">清空</button>
+            <button type="button" class="btn-clear" id="txClear">${ICONS.trash}<span>清空</span></button>
           </div>
           <section class="pane" style="min-height:280px;flex:1;">
             <textarea class="editor" id="txIn" spellcheck="false" placeholder="输入或粘贴需要统计与转换的文本"></textarea>
@@ -1878,7 +1884,7 @@
           ${headHtml('Crontab 解析', '中文语义解析并按本地时区预测未来 5 次执行时间与倒计时。', '<button type="button" class="btn btn-primary" id="cronCopy">复制表达式</button>', ICONS.cal)}
           <input type="text" class="input-field mono" id="cronIn" style="font-size:20px;height:52px;text-align:center;letter-spacing:0.08em;" value="0 9 * * 1-5" spellcheck="false" placeholder="分 时 日 月 周" />
           <div class="row-inline" style="justify-content:center;gap:4px;">
-            ${presets.map((p) => `<button type="button" class="btn-text" data-ce="${p.e}">${p.n}</button>`).join('')}
+            ${presets.map((p) => `<button type="button" class="btn-helper compact" data-ce="${p.e}">${p.n}</button>`).join('')}
           </div>
           <div id="cronErr" class="notice-err" style="display:none;"></div>
           <div id="cronHuman" class="cron-human" style="display:none;"></div>
@@ -1921,7 +1927,8 @@
             <div class="control-group">
               <div class="seg" id="uniKind"><button type="button" class="active" data-k="unicode">Unicode</button><button type="button" data-k="html">HTML 实体</button></div>
               <div class="seg" id="uniMode"><button type="button" class="active" data-m="encode">编码</button><button type="button" data-m="decode">解码</button></div>
-              <button type="button" class="btn-text" id="uniClear">清空</button>
+              <span class="ctrl-sep" aria-hidden="true"></span>
+              <button type="button" class="btn-clear" id="uniClear">${ICONS.trash}<span>清空</span></button>
             </div>
           </div>
           <div class="split">

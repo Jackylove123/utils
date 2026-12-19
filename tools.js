@@ -74,6 +74,101 @@
     }
   }
 
+  const POPULAR_TZS = [
+    'local', 'UTC', 'Asia/Shanghai', 'Asia/Hong_Kong', 'Asia/Taipei',
+    'Asia/Tokyo', 'Asia/Seoul', 'Asia/Singapore', 'Asia/Bangkok',
+    'Asia/Kolkata', 'Asia/Dubai', 'Europe/London', 'Europe/Paris',
+    'Europe/Berlin', 'Europe/Moscow', 'America/New_York',
+    'America/Chicago', 'America/Denver', 'America/Los_Angeles',
+    'Australia/Sydney'
+  ];
+
+  const TZ_CN = {
+    'local': '本地时区 local 系统',
+    'UTC': 'UTC 协调世界时 格林威治 gmt',
+    'Asia/Shanghai': '北京 上海 中国 北京时间 beijing china csh',
+    'Asia/Hong_Kong': '香港 hong kong hk',
+    'Asia/Taipei': '台北 台湾 taipei taiwan',
+    'Asia/Tokyo': '东京 日本 东京时间 tokyo japan jst',
+    'Asia/Seoul': '首尔 韩国 seoul korea kst',
+    'Asia/Singapore': '新加坡 singapore sgt',
+    'Asia/Bangkok': '曼谷 泰国 bangkok thailand',
+    'Asia/Kolkata': '新德里 印度 孟买 india kolkata ist',
+    'Asia/Dubai': '迪拜 阿联酋 dubai uae',
+    'Europe/London': '伦敦 英国 london uk gmt bst',
+    'Europe/Paris': '巴黎 法国 paris france cet',
+    'Europe/Berlin': '柏林 德国 berlin germany cet',
+    'Europe/Moscow': '莫斯科 俄罗斯 moscow russia',
+    'Europe/Zurich': '苏黎世 瑞士 zurich',
+    'Europe/Amsterdam': '阿姆斯特丹 荷兰 amsterdam',
+    'America/New_York': '纽约 美东 华盛顿 new york est edt',
+    'America/Chicago': '芝加哥 美中 chicago cst cdt',
+    'America/Denver': '丹佛 山地时间 denver mst mdt',
+    'America/Los_Angeles': '洛杉矶 美西 旧金山 硅谷 los angeles pst pdt',
+    'America/Toronto': '多伦多 加拿大 toronto',
+    'America/Vancouver': '温哥华 加拿大 vancouver',
+    'America/Sao_Paulo': '圣保罗 巴西 brazil',
+    'Australia/Sydney': '悉尼 澳大利亚 澳洲 sydney australia aedt',
+    'Australia/Melbourne': '墨尔本 澳大利亚 melbourne',
+    'Pacific/Auckland': '奥克兰 新西兰 auckland'
+  };
+
+  function getTzOffsetLabel(tz) {
+    try {
+      const now = new Date();
+      if (tz === 'UTC') return 'UTC+0';
+      const opts = { timeZone: tz === 'local' ? undefined : tz, timeZoneName: 'shortOffset' };
+      const part = new Intl.DateTimeFormat('en-US', opts).formatToParts(now).find((p) => p.type === 'timeZoneName');
+      if (part && part.value) return part.value.replace('GMT', 'UTC');
+    } catch (_) {}
+    const min = -new Date().getTimezoneOffset();
+    const sign = min >= 0 ? '+' : '-';
+    const abs = Math.abs(min);
+    const h = Math.floor(abs / 60);
+    const m = abs % 60;
+    return m ? `UTC${sign}${h}:${pad2(m)}` : `UTC${sign}${h}`;
+  }
+
+  let _tzCache = null;
+  function getAllTimezones() {
+    if (_tzCache) return _tzCache;
+    let raw = [];
+    try {
+      if (typeof Intl.supportedValuesOf === 'function') {
+        raw = Intl.supportedValuesOf('timeZone');
+      }
+    } catch (_) {}
+    if (!raw.length) raw = POPULAR_TZS.filter((z) => z !== 'local');
+    const seen = new Set(['local']);
+    const list = [{
+      id: 'local',
+      name: '本地时区',
+      sub: (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || 'System'; } catch (_) { return 'System'; } })(),
+      offset: getTzOffsetLabel('local'),
+      popular: true,
+      search: (TZ_CN.local + ' local ' + getTzOffsetLabel('local')).toLowerCase()
+    }];
+    const allIds = [...POPULAR_TZS.filter((z) => z !== 'local'), ...raw];
+    for (const id of allIds) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const alias = TZ_CN[id] || '';
+      const shortCn = alias ? alias.split(' ')[0] : '';
+      const city = id === 'UTC' ? '协调世界时' : id.split('/').slice(1).join(' / ').replace(/_/g, ' ') || id;
+      const offset = getTzOffsetLabel(id);
+      list.push({
+        id,
+        name: shortCn || city,
+        sub: id === 'UTC' ? 'UTC' : id,
+        offset,
+        popular: POPULAR_TZS.includes(id),
+        search: `${id} ${city} ${alias} ${offset}`.toLowerCase()
+      });
+    }
+    _tzCache = list;
+    return list;
+  }
+
   function relativeTime(ms) {
     const diff = Math.round((ms - Date.now()) / 1000);
     const abs = Math.abs(diff);
@@ -327,8 +422,29 @@
     palette: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>',
     type: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>',
     cal: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
-    unicode: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14"/><path d="M7 16h10"/><path d="M12 4v16"/></svg>'
+    unicode: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14"/><path d="M7 16h10"/><path d="M12 4v16"/></svg>',
+    copy: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>',
+    check: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
+    pause: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>',
+    play: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>'
   };
+
+  function copyBtn(attr, label) {
+    return `<button type="button" class="btn-copy" ${attr}>${ICONS.copy}<span>${label || '复制'}</span></button>`;
+  }
+
+  function flashCopy(btn, doneText) {
+    if (!btn) return;
+    const orig = btn.dataset.origHtml || btn.innerHTML;
+    btn.dataset.origHtml = orig;
+    btn.classList.add('copied');
+    btn.innerHTML = `${ICONS.check}<span>${doneText || '已复制'}</span>`;
+    clearTimeout(btn._cpTimer);
+    btn._cpTimer = setTimeout(() => {
+      btn.classList.remove('copied');
+      btn.innerHTML = orig;
+    }, 1200);
+  }
 
   const CATEGORIES = [
     { id: 'format', name: '数据与文本' },
@@ -473,18 +589,25 @@
           <div class="clock-stage">
             <div>
               <div class="clock-big" id="tsClockSec"></div>
-              <div class="clock-sub" id="tsClockHuman"></div>
+              <div class="clock-sub"><span class="live-dot" id="tsLiveDot"></span><span id="tsClockHuman"></span></div>
             </div>
-            <div class="control-group">
-              <select class="select-field" id="tsTz" aria-label="选择时区">
-                <option value="local">本地时区</option>
-                <option value="Asia/Shanghai">北京时间 (UTC+8)</option>
-                <option value="Asia/Tokyo">东京时间 (UTC+9)</option>
-                <option value="UTC">UTC</option>
-                <option value="America/New_York">纽约时间 (ET)</option>
-              </select>
-              <button type="button" class="btn" id="tsCopyMs">复制毫秒</button>
-              <button type="button" class="btn-text" id="tsPause">暂停</button>
+            <div class="clock-controls">
+              <div class="tz-picker" id="tzPicker">
+                <button type="button" class="tz-trigger" id="tzTrigger" aria-haspopup="listbox" aria-expanded="false" aria-label="选择时区">
+                  <span class="tz-trigger-label" id="tzTriggerLabel">本地时区</span>
+                  <span class="tz-trigger-off" id="tzTriggerOff"></span>
+                </button>
+                <div class="tz-popover" id="tzPopover" role="dialog" aria-label="搜索并选择时区">
+                  <div class="tz-search-wrap">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7.5"></circle><line x1="20.5" y1="20.5" x2="16.4" y2="16.4"></line></svg>
+                    <input type="text" class="tz-search" id="tzSearch" placeholder="搜索城市、国家、IANA 或 UTC+8" autocomplete="off" spellcheck="false" />
+                  </div>
+                  <div class="tz-list" id="tzList" role="listbox"></div>
+                  <div class="tz-foot" id="tzFoot"></div>
+                </div>
+              </div>
+              <button type="button" class="btn" id="tsCopyMs">${ICONS.copy}<span>复制毫秒</span></button>
+              <button type="button" class="btn btn-subtle" id="tsPause">${ICONS.pause}<span>暂停</span></button>
             </div>
           </div>
 
@@ -499,8 +622,8 @@
               </div>
               <div class="data-list">
                 <div class="data-row"><span class="data-key">识别单位</span><span class="data-val" id="tsUnit"></span></div>
-                <div class="data-row"><span class="data-key">目标时区</span><span class="data-val" id="tsOutDate"></span><button type="button" class="btn-text" data-copy-id="tsOutDate">复制</button></div>
-                <div class="data-row"><span class="data-key">ISO 8601</span><span class="data-val" id="tsOutIso"></span><button type="button" class="btn-text" data-copy-id="tsOutIso">复制</button></div>
+                <div class="data-row"><span class="data-key">目标时区</span><span class="data-val" id="tsOutDate"></span>${copyBtn('data-copy-id="tsOutDate"')}</div>
+                <div class="data-row"><span class="data-key">ISO 8601</span><span class="data-val" id="tsOutIso"></span>${copyBtn('data-copy-id="tsOutIso"')}</div>
                 <div class="data-row"><span class="data-key">相对时间</span><span class="data-val" id="tsOutRel"></span></div>
               </div>
             </section>
@@ -508,12 +631,46 @@
             <section class="section-block">
               <h2 class="sub-heading">日期转时间戳</h2>
               <div class="row-inline">
-                <input type="text" class="input-field mono" id="dtIn" style="flex:1;min-width:180px;" placeholder="2026-12-19 14:30:00" />
+                <div class="dt-wrap" id="dtWrap">
+                  <input type="text" class="input-field mono" id="dtIn" placeholder="2026-12-19 14:30:00" />
+                  <button type="button" class="dt-cal-btn" id="dtCalBtn" aria-label="打开日历选择器" aria-expanded="false" title="选择日期与时间">${ICONS.cal}</button>
+                  <div class="cal-popover" id="dtPopover" role="dialog" aria-label="选择日期和时间">
+                    <div class="cal-head">
+                      <button type="button" class="cal-nav-btn" id="calPrev" aria-label="上个月">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                      </button>
+                      <span class="cal-title" id="calTitle"></span>
+                      <button type="button" class="cal-nav-btn" id="calNext" aria-label="下个月">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                      </button>
+                    </div>
+                    <div class="cal-week"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+                    <div class="cal-grid" id="calGrid"></div>
+                    <div class="cal-time">
+                      <span class="cal-time-label">时间</span>
+                      <div class="cal-time-inputs">
+                        <input type="number" class="cal-num" id="calH" min="0" max="23" aria-label="时" />
+                        <span>:</span>
+                        <input type="number" class="cal-num" id="calM" min="0" max="59" aria-label="分" />
+                        <span>:</span>
+                        <input type="number" class="cal-num" id="calS" min="0" max="59" aria-label="秒" />
+                      </div>
+                    </div>
+                    <div class="cal-foot">
+                      <div class="cal-quick">
+                        <button type="button" class="btn-text" id="calNow">此刻</button>
+                        <button type="button" class="btn-text" id="calStart">零点</button>
+                        <button type="button" class="btn-text" id="calEnd">末秒</button>
+                      </div>
+                      <button type="button" class="cal-done" id="calDone">完成</button>
+                    </div>
+                  </div>
+                </div>
                 <button type="button" class="btn-text" id="dtZero">今日零点</button>
               </div>
               <div class="data-list">
-                <div class="data-row"><span class="data-key">秒 (10 位)</span><span class="data-val" id="dtOutSec"></span><button type="button" class="btn-text" data-copy-id="dtOutSec">复制</button></div>
-                <div class="data-row"><span class="data-key">毫秒 (13 位)</span><span class="data-val" id="dtOutMs"></span><button type="button" class="btn-text" data-copy-id="dtOutMs">复制</button></div>
+                <div class="data-row"><span class="data-key">秒 (10 位)</span><span class="data-val" id="dtOutSec"></span>${copyBtn('data-copy-id="dtOutSec"')}</div>
+                <div class="data-row"><span class="data-key">毫秒 (13 位)</span><span class="data-val" id="dtOutMs"></span>${copyBtn('data-copy-id="dtOutMs"')}</div>
                 <div class="data-row"><span class="data-key">UTC 时间</span><span class="data-val" id="dtOutUtc"></span></div>
                 <div class="data-row"><span class="data-key">相对时间</span><span class="data-val" id="dtOutRel"></span></div>
               </div>
@@ -574,19 +731,280 @@
         ctx.setCopyProvider(() => el.querySelector('#tsOutDate').textContent || String(Math.floor(Date.now() / 1000)));
 
         el.querySelector('#tsCopySec').addEventListener('click', () => ctx.copy(String(Math.floor(Date.now() / 1000)), '已复制秒级时间戳'));
-        el.querySelector('#tsCopyMs').addEventListener('click', () => ctx.copy(String(Date.now()), '已复制毫秒级时间戳'));
-        el.querySelector('#tsPause').addEventListener('click', (e) => { paused = !paused; e.currentTarget.textContent = paused ? '继续' : '暂停'; });
-        el.querySelector('#tsTz').addEventListener('change', (e) => { tz = e.target.value; tick(); runTs(); });
+        el.querySelector('#tsCopyMs').addEventListener('click', (e) => {
+          ctx.copy(String(Date.now()), '已复制毫秒级时间戳');
+          flashCopy(e.currentTarget, '已复制');
+        });
+        el.querySelector('#tsPause').addEventListener('click', (e) => {
+          paused = !paused;
+          const btn = e.currentTarget;
+          btn.classList.toggle('is-paused', paused);
+          btn.innerHTML = paused ? `${ICONS.play}<span>继续</span>` : `${ICONS.pause}<span>暂停</span>`;
+          el.querySelector('#tsLiveDot').classList.toggle('paused', paused);
+        });
+        const allTzs = getAllTimezones();
+        const tzPicker = el.querySelector('#tzPicker');
+        const tzTrigger = el.querySelector('#tzTrigger');
+        const tzTriggerLabel = el.querySelector('#tzTriggerLabel');
+        const tzTriggerOff = el.querySelector('#tzTriggerOff');
+        const tzPopover = el.querySelector('#tzPopover');
+        const tzSearch = el.querySelector('#tzSearch');
+        const tzList = el.querySelector('#tzList');
+        const tzFoot = el.querySelector('#tzFoot');
+        let tzFiltered = [];
+        let tzFocusIdx = 0;
+
+        const syncTzTrigger = () => {
+          const cur = allTzs.find((x) => x.id === tz) || allTzs[0];
+          tzTriggerLabel.textContent = cur.name;
+          tzTriggerOff.textContent = cur.offset;
+        };
+
+        const selectTz = (nextId) => {
+          tz = nextId;
+          syncTzTrigger();
+          closeTz();
+          tick();
+          runTs();
+        };
+
+        const renderTzList = () => {
+          const q = tzSearch.value.trim().toLowerCase();
+          if (!q) {
+            tzFiltered = allTzs.filter((x) => x.popular);
+            tzFoot.innerHTML = `<span>默认显示常用 ${tzFiltered.length} 个</span><span>共 ${allTzs.length} 个时区</span>`;
+          } else {
+            const terms = q.split(/\s+/);
+            const allMatches = allTzs.filter((x) => terms.every((t) => x.search.includes(t)));
+            tzFiltered = allMatches.slice(0, 80);
+            tzFoot.innerHTML = `<span>匹配 ${allMatches.length} 个${allMatches.length > 80 ? '（显示前 80 个）' : ''}</span><span>↑↓ Enter</span>`;
+          }
+          if (tzFocusIdx >= tzFiltered.length) tzFocusIdx = 0;
+          if (!tzFiltered.length) {
+            tzList.innerHTML = '<div class="empty-state" style="padding:20px 12px;font-size:var(--text-sm);">未找到匹配的时区</div>';
+            return;
+          }
+          tzList.innerHTML = tzFiltered.map((item, i) => `
+            <button type="button" class="tz-opt ${item.id === tz ? 'selected' : ''} ${i === tzFocusIdx ? 'focused' : ''}" role="option" aria-selected="${item.id === tz}" data-tz-id="${esc(item.id)}" data-tz-i="${i}">
+              <span class="tz-opt-main">
+                <span class="tz-opt-name">${esc(item.name)}</span>
+                <span class="tz-opt-id">${esc(item.sub)}</span>
+              </span>
+              <span class="tz-opt-off">${esc(item.offset)}</span>
+            </button>
+          `).join('');
+          tzList.querySelectorAll('.tz-opt').forEach((btn) => {
+            btn.addEventListener('click', () => selectTz(btn.dataset.tzId));
+            btn.addEventListener('mouseenter', () => {
+              tzFocusIdx = Number(btn.dataset.tzI);
+              tzList.querySelectorAll('.tz-opt').forEach((x, k) => x.classList.toggle('focused', k === tzFocusIdx));
+            });
+          });
+        };
+
+        const openTz = () => {
+          tzPopover.classList.add('open');
+          tzTrigger.setAttribute('aria-expanded', 'true');
+          tzSearch.value = '';
+          tzFocusIdx = 0;
+          renderTzList();
+          setTimeout(() => tzSearch.focus(), 10);
+        };
+
+        const closeTz = () => {
+          tzPopover.classList.remove('open');
+          tzTrigger.setAttribute('aria-expanded', 'false');
+        };
+
+        syncTzTrigger();
+        tzTrigger.addEventListener('click', () => {
+          tzPopover.classList.contains('open') ? closeTz() : openTz();
+        });
+        tzSearch.addEventListener('input', () => { tzFocusIdx = 0; renderTzList(); });
+        tzSearch.addEventListener('keydown', (e) => {
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            if (!tzFiltered.length) return;
+            tzFocusIdx = (tzFocusIdx + 1) % tzFiltered.length;
+            renderTzList();
+            tzList.querySelector('.tz-opt.focused')?.scrollIntoView({ block: 'nearest' });
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (!tzFiltered.length) return;
+            tzFocusIdx = (tzFocusIdx - 1 + tzFiltered.length) % tzFiltered.length;
+            renderTzList();
+            tzList.querySelector('.tz-opt.focused')?.scrollIntoView({ block: 'nearest' });
+          } else if (e.key === 'Enter') {
+            e.preventDefault();
+            if (tzFiltered[tzFocusIdx]) selectTz(tzFiltered[tzFocusIdx].id);
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            closeTz();
+            tzTrigger.focus();
+          }
+        });
+        const onDocClick = (e) => { if (!tzPicker.contains(e.target)) closeTz(); };
+        document.addEventListener('click', onDocClick);
+        ctx.onCleanup(() => document.removeEventListener('click', onDocClick));
         tsIn.addEventListener('input', runTs);
         dtIn.addEventListener('input', runDt);
         el.querySelectorAll('[data-off]').forEach((b) => b.addEventListener('click', () => {
           tsIn.value = Math.floor(Date.now() / 1000) + Number(b.dataset.off); runTs();
         }));
+        const dtWrap = el.querySelector('#dtWrap');
+        const dtCalBtn = el.querySelector('#dtCalBtn');
+        const dtPopover = el.querySelector('#dtPopover');
+        const calTitle = el.querySelector('#calTitle');
+        const calGrid = el.querySelector('#calGrid');
+        const calH = el.querySelector('#calH');
+        const calM = el.querySelector('#calM');
+        const calS = el.querySelector('#calS');
+        let calYear = new Date().getFullYear();
+        let calMonth = new Date().getMonth();
+        let selDate = new Date();
+
+        const parseDtInput = () => {
+          const raw = dtIn.value.trim();
+          const d = new Date(raw.includes('T') ? raw : raw.replace(/-/g, '/'));
+          return (!raw || isNaN(d.getTime())) ? new Date() : d;
+        };
+
+        const applySelectedDate = (d) => {
+          selDate = new Date(d.getTime());
+          dtIn.value = formatDateInZone(selDate.getTime(), 'local');
+          calH.value = pad2(selDate.getHours());
+          calM.value = pad2(selDate.getMinutes());
+          calS.value = pad2(selDate.getSeconds());
+          runDt();
+        };
+
+        const renderCal = () => {
+          calTitle.textContent = `${calYear}年 ${calMonth + 1}月`;
+          const firstDay = new Date(calYear, calMonth, 1).getDay();
+          const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+          const prevMonthDays = new Date(calYear, calMonth, 0).getDate();
+          const now = new Date();
+          const cells = [];
+
+          for (let i = 0; i < 42; i++) {
+            let y = calYear, m = calMonth, day = i - firstDay + 1;
+            let muted = false;
+            if (day <= 0) {
+              day = prevMonthDays + day;
+              m = calMonth - 1;
+              if (m < 0) { m = 11; y--; }
+              muted = true;
+            } else if (day > daysInMonth) {
+              day = day - daysInMonth;
+              m = calMonth + 1;
+              if (m > 11) { m = 0; y++; }
+              muted = true;
+            }
+            const isToday = y === now.getFullYear() && m === now.getMonth() && day === now.getDate();
+            const isSel = y === selDate.getFullYear() && m === selDate.getMonth() && day === selDate.getDate();
+            cells.push(`<button type="button" class="cal-day${muted ? ' muted' : ''}${isToday ? ' today' : ''}${isSel ? ' selected' : ''}" data-y="${y}" data-m="${m}" data-d="${day}">${day}</button>`);
+          }
+          calGrid.innerHTML = cells.join('');
+          calGrid.querySelectorAll('.cal-day').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const next = new Date(
+                Number(btn.dataset.y),
+                Number(btn.dataset.m),
+                Number(btn.dataset.d),
+                Math.max(0, Math.min(23, Number(calH.value) || 0)),
+                Math.max(0, Math.min(59, Number(calM.value) || 0)),
+                Math.max(0, Math.min(59, Number(calS.value) || 0))
+              );
+              calYear = next.getFullYear();
+              calMonth = next.getMonth();
+              applySelectedDate(next);
+              renderCal();
+            });
+          });
+        };
+
+        const openCal = () => {
+          selDate = parseDtInput();
+          calYear = selDate.getFullYear();
+          calMonth = selDate.getMonth();
+          calH.value = pad2(selDate.getHours());
+          calM.value = pad2(selDate.getMinutes());
+          calS.value = pad2(selDate.getSeconds());
+          renderCal();
+          dtPopover.classList.add('open');
+          dtCalBtn.setAttribute('aria-expanded', 'true');
+        };
+
+        const closeCal = () => {
+          dtPopover.classList.remove('open');
+          dtCalBtn.setAttribute('aria-expanded', 'false');
+        };
+
+        dtCalBtn.addEventListener('click', () => {
+          dtPopover.classList.contains('open') ? closeCal() : openCal();
+        });
+        el.querySelector('#calPrev').addEventListener('click', () => {
+          calMonth--;
+          if (calMonth < 0) { calMonth = 11; calYear--; }
+          renderCal();
+        });
+        el.querySelector('#calNext').addEventListener('click', () => {
+          calMonth++;
+          if (calMonth > 11) { calMonth = 0; calYear++; }
+          renderCal();
+        });
+        [calH, calM, calS].forEach((inp, idx) => {
+          const max = idx === 0 ? 23 : 59;
+          inp.addEventListener('input', () => {
+            const raw = inp.value;
+            if (raw === '') return;
+            const v = Math.max(0, Math.min(max, Number(raw) || 0));
+            const next = new Date(selDate.getTime());
+            if (idx === 0) next.setHours(v);
+            else if (idx === 1) next.setMinutes(v);
+            else next.setSeconds(v);
+            selDate = next;
+            dtIn.value = formatDateInZone(selDate.getTime(), 'local');
+            runDt();
+          });
+          inp.addEventListener('blur', () => {
+            const v = Math.max(0, Math.min(max, Number(inp.value) || 0));
+            inp.value = pad2(v);
+          });
+        });
+        el.querySelector('#calNow').addEventListener('click', () => {
+          const d = new Date();
+          calYear = d.getFullYear(); calMonth = d.getMonth();
+          applySelectedDate(d); renderCal();
+        });
+        el.querySelector('#calStart').addEventListener('click', () => {
+          const d = new Date(selDate.getTime()); d.setHours(0, 0, 0, 0);
+          applySelectedDate(d); renderCal();
+        });
+        el.querySelector('#calEnd').addEventListener('click', () => {
+          const d = new Date(selDate.getTime()); d.setHours(23, 59, 59, 0);
+          applySelectedDate(d); renderCal();
+        });
+        el.querySelector('#calDone').addEventListener('click', closeCal);
+
+        const onCalDocClick = (e) => { if (!dtWrap.contains(e.target)) closeCal(); };
+        const onCalKey = (e) => { if (e.key === 'Escape' && dtPopover.classList.contains('open')) { closeCal(); dtCalBtn.focus(); } };
+        document.addEventListener('click', onCalDocClick);
+        document.addEventListener('keydown', onCalKey);
+        ctx.onCleanup(() => {
+          document.removeEventListener('click', onCalDocClick);
+          document.removeEventListener('keydown', onCalKey);
+        });
+
         el.querySelector('#dtZero').addEventListener('click', () => {
           const d = new Date(); d.setHours(0, 0, 0, 0);
           dtIn.value = formatDateInZone(d.getTime(), 'local'); runDt();
         });
-        el.querySelectorAll('[data-copy-id]').forEach((b) => b.addEventListener('click', () => ctx.copy(el.querySelector('#' + b.dataset.copyId).textContent)));
+        el.querySelectorAll('[data-copy-id]').forEach((b) => b.addEventListener('click', () => {
+          const txt = el.querySelector('#' + b.dataset.copyId).textContent;
+          ctx.copy(txt);
+          if (txt) flashCopy(b);
+        }));
       }
     },
 
@@ -653,9 +1071,9 @@
             <div class="data-row">
               <span class="data-key">${k}</span>
               <span class="data-val">${fmt(v)}</span>
-              <button type="button" class="btn-text" data-ch="${esc(fmt(v))}">复制</button>
+              ${copyBtn(`data-ch="${esc(fmt(v))}"`)}
             </div>`).join('');
-          out.querySelectorAll('[data-ch]').forEach((b) => b.addEventListener('click', () => ctx.copy(b.dataset.ch)));
+          out.querySelectorAll('[data-ch]').forEach((b) => b.addEventListener('click', () => { ctx.copy(b.dataset.ch); flashCopy(b); }));
           check();
         };
         ctx.setCopyProvider(() => map['MD5 (32 位)'] || '');
@@ -820,8 +1238,8 @@
             const entries = Array.from(new URLSearchParams((qi !== -1 ? val.slice(qi + 1) : val).split('#')[0]).entries());
             if (entries.length) {
               tw.style.display = 'flex';
-              tb.innerHTML = entries.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td><td><button type="button" class="btn-text" data-cp="${esc(v)}">复制</button></td></tr>`).join('');
-              tb.querySelectorAll('[data-cp]').forEach((b) => b.addEventListener('click', () => ctx.copy(b.dataset.cp)));
+              tb.innerHTML = entries.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td><td>${copyBtn(`data-cp="${esc(v)}"`)}</td></tr>`).join('');
+              tb.querySelectorAll('[data-cp]').forEach((b) => b.addEventListener('click', () => { ctx.copy(b.dataset.cp); flashCopy(b); }));
             } else tw.style.display = 'none';
           } else tw.style.display = 'none';
         };
@@ -1055,10 +1473,12 @@
           </div>
           <div id="pwdCfg" style="display:none;" class="section-block">
             <div class="row-inline">
-              <button type="button" class="btn-text active" data-o="upper">A-Z</button>
-              <button type="button" class="btn-text active" data-o="lower">a-z</button>
-              <button type="button" class="btn-text active" data-o="num">0-9</button>
-              <button type="button" class="btn-text active" data-o="sym">!@#$%</button>
+              <div class="toggle-group" role="group" aria-label="密码字符集">
+                <button type="button" class="active" data-o="upper">A-Z</button>
+                <button type="button" class="active" data-o="lower">a-z</button>
+                <button type="button" class="active" data-o="num">0-9</button>
+                <button type="button" class="active" data-o="sym">!@#$%</button>
+              </div>
               <span class="status-msg" id="pwdEnt" style="margin-left:auto;"></span>
             </div>
             <div class="strength-track"><div class="strength-fill" id="pwdFill"></div></div>
@@ -1089,8 +1509,8 @@
             if (mode === 'uuid') return crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => ((c === 'x' ? rnd(16) : (rnd(16) & 3) | 8)).toString(16));
             let s = ''; for (let i = 0; i < len; i++) s += pool[rnd(pool.length)]; return s;
           });
-          out.innerHTML = items.map((v, i) => `<div class="data-row"><span class="data-key" style="width:42px;">${i + 1}</span><span class="data-val">${esc(v)}</span><button type="button" class="btn-text" data-g="${esc(v)}">复制</button></div>`).join('');
-          out.querySelectorAll('[data-g]').forEach((b) => b.addEventListener('click', () => ctx.copy(b.dataset.g)));
+          out.innerHTML = items.map((v, i) => `<div class="data-row"><span class="data-key" style="width:42px;">${i + 1}</span><span class="data-val">${esc(v)}</span>${copyBtn(`data-g="${esc(v)}"`)}</div>`).join('');
+          out.querySelectorAll('[data-g]').forEach((b) => b.addEventListener('click', () => { ctx.copy(b.dataset.g); flashCopy(b); }));
         };
         ctx.setCopyProvider(() => items.join('\n'));
         el.querySelectorAll('#genSeg button').forEach((b) => b.addEventListener('click', () => {
@@ -1127,7 +1547,7 @@
           ${headHtml('进制转换', '在任意一栏输入，其余三栏即时同步换算。')}
           <div class="control-bar"><span class="status-msg" id="baseMeta"></span><button type="button" class="btn-text" id="baseClear">清空</button></div>
           <div class="data-list">
-            ${defs.map((d) => `<div class="data-row"><span class="data-key">${d.l}</span><input type="text" class="data-input" id="${d.id}" data-r="${d.r}" spellcheck="false" placeholder="输入数值" /><button type="button" class="btn-text" data-cb="${d.id}">复制</button></div>`).join('')}
+            ${defs.map((d) => `<div class="data-row"><span class="data-key">${d.l}</span><input type="text" class="data-input" id="${d.id}" data-r="${d.r}" spellcheck="false" placeholder="输入数值" />${copyBtn(`data-cb="${d.id}"`)}</div>`).join('')}
           </div>
         `;
         const inputs = defs.map((d) => el.querySelector('#' + d.id));
@@ -1147,7 +1567,11 @@
         inputs.forEach((i) => i.addEventListener('input', () => sync(i)));
         el.querySelector('#r10').value = '2026'; sync(el.querySelector('#r10'));
         el.querySelector('#baseClear').addEventListener('click', () => { inputs.forEach((i) => (i.value = '')); meta.textContent = ''; });
-        el.querySelectorAll('[data-cb]').forEach((b) => b.addEventListener('click', () => ctx.copy(el.querySelector('#' + b.dataset.cb).value)));
+        el.querySelectorAll('[data-cb]').forEach((b) => b.addEventListener('click', () => {
+          const val = el.querySelector('#' + b.dataset.cb).value;
+          ctx.copy(val);
+          if (val) flashCopy(b);
+        }));
       }
     },
 
@@ -1167,23 +1591,23 @@
               <input type="color" id="colPick" value="#0055ff" aria-label="选择颜色" />
             </div>
             <div class="data-list">
-              <div class="data-row"><span class="data-key">HEX</span><input type="text" class="data-input" id="colHex" value="#0055FF" spellcheck="false" /><button type="button" class="btn-text" data-cc="colHex">复制</button></div>
-              <div class="data-row"><span class="data-key">RGB</span><input type="text" class="data-input" id="colRgb" value="rgb(0, 85, 255)" spellcheck="false" /><button type="button" class="btn-text" data-cc="colRgb">复制</button></div>
-              <div class="data-row"><span class="data-key">HSL</span><input type="text" class="data-input" id="colHsl" value="hsl(220, 100%, 50%)" spellcheck="false" /><button type="button" class="btn-text" data-cc="colHsl">复制</button></div>
+              <div class="data-row"><span class="data-key">HEX</span><input type="text" class="data-input" id="colHex" value="#0055FF" spellcheck="false" />${copyBtn('data-cc="colHex"')}</div>
+              <div class="data-row"><span class="data-key">RGB</span><input type="text" class="data-input" id="colRgb" value="rgb(0, 85, 255)" spellcheck="false" />${copyBtn('data-cc="colRgb"')}</div>
+              <div class="data-row"><span class="data-key">HSL</span><input type="text" class="data-input" id="colHsl" value="hsl(220, 100%, 50%)" spellcheck="false" />${copyBtn('data-cc="colHsl"')}</div>
             </div>
           </div>
           <div class="contrast-grid">
             <div class="contrast-tile" id="ctWhite" style="background:#ffffff;">
               <strong style="font-size:18px;">白底文字预览</strong>
-              <span class="mono" id="crWhite"></span>
+              <span class="cr-meta" id="crWhite"></span>
             </div>
-            <div class="contrast-tile" id="ctBlack" style="background:#0c0d10;">
+            <div class="contrast-tile contrast-tile-dark" id="ctBlack" style="background:#0c0d10;">
               <strong style="font-size:18px;">黑底文字预览</strong>
-              <span class="mono" id="crBlack"></span>
+              <span class="cr-meta" id="crBlack"></span>
             </div>
             <div class="contrast-tile" id="ctSolid" style="color:#ffffff;">
               <strong style="font-size:18px;">按钮填充预览</strong>
-              <span class="mono" id="crSolid"></span>
+              <span class="cr-meta" id="crSolid"></span>
             </div>
           </div>
         `;
@@ -1198,10 +1622,12 @@
           if (skip !== 'hsl') hslI.value = `hsl(${hsl.h}, ${hsl.s}%, ${hsl.l}%)`;
           const cw = contrastRatio(rgb, { r: 255, g: 255, b: 255 }).toFixed(2);
           const cb = contrastRatio(rgb, { r: 12, g: 13, b: 16 }).toFixed(2);
+          const wOk = Number(cw) >= 4.5;
+          const bOk = Number(cb) >= 4.5;
           el.querySelector('#ctWhite').style.color = hex;
-          el.querySelector('#crWhite').textContent = `对比度 ${cw}:1 ${cw >= 4.5 ? '· AA 通过' : '· 偏低'}`;
+          el.querySelector('#crWhite').innerHTML = `<span>对比度 ${cw}:1</span><span class="${wOk ? 'cr-ok' : 'cr-low'}">${wOk ? 'AA 通过' : '偏低'}</span>`;
           el.querySelector('#ctBlack').style.color = hex;
-          el.querySelector('#crBlack').textContent = `对比度 ${cb}:1 ${cb >= 4.5 ? '· AA 通过' : '· 偏低'}`;
+          el.querySelector('#crBlack').innerHTML = `<span>对比度 ${cb}:1</span><span class="${bOk ? 'cr-ok' : 'cr-low'}">${bOk ? 'AA 通过' : '偏低'}</span>`;
           el.querySelector('#ctSolid').style.background = hex;
           el.querySelector('#crSolid').textContent = `白字对比度 ${cw}:1`;
         };
@@ -1211,7 +1637,11 @@
         rgbI.addEventListener('input', () => { const m = rgbI.value.match(/(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/); if (m) apply({ r: +m[1], g: +m[2], b: +m[3] }, 'rgb'); });
         hslI.addEventListener('input', () => { const m = hslI.value.match(/(\d+)\s*,\s*(\d+)%?\s*,\s*(\d+)%?/); if (m) apply(hslToRgb(+m[1], +m[2], +m[3]), 'hsl'); });
         el.querySelector('#colCopyHex').addEventListener('click', () => ctx.copy(hexI.value));
-        el.querySelectorAll('[data-cc]').forEach((b) => b.addEventListener('click', () => ctx.copy(el.querySelector('#' + b.dataset.cc).value)));
+        el.querySelectorAll('[data-cc]').forEach((b) => b.addEventListener('click', () => {
+          const val = el.querySelector('#' + b.dataset.cc).value;
+          ctx.copy(val);
+          if (val) flashCopy(b);
+        }));
         const initRgb = ctx.initialInput ? hexToRgb(ctx.initialInput) : null;
         apply(initRgb || { r: 0, g: 85, b: 255 });
       }

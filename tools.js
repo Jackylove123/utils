@@ -390,18 +390,78 @@
         cur.setMinutes(cur.getMinutes() + 1, 0, 0);
         continue;
       }
-      results.push(formatDateInZone(cur.getTime(), 'local'));
+      results.push({ text: formatDateInZone(cur.getTime(), 'local'), ms: cur.getTime() });
       cur.setMinutes(cur.getMinutes() + 1, 0, 0);
     }
     return { runs: results, fields };
   }
 
-  function headHtml(title, desc, primaryBtn) {
+  function getIsoWeekInfo(ms) {
+    const d = new Date(ms);
+    if (isNaN(d.getTime())) return '';
+    const days = ['日', '一', '二', '三', '四', '五', '六'];
+    const wd = '周' + days[d.getDay()];
+    const startOfYear = new Date(d.getFullYear(), 0, 1);
+    const doy = Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - startOfYear) / 86400000) + 1;
+    const tmp = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const dayNum = tmp.getUTCDay() || 7;
+    tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
+    const weekNo = Math.ceil((((tmp - yearStart) / 86400000) + 1) / 7);
+    return `${tmp.getUTCFullYear()}-W${pad2(weekNo)} · ${wd} · 第 ${doy} 天`;
+  }
+
+  function buildJsonTreeHtml(val, keyName, depth) {
+    const kHtml = keyName !== null ? `<span class="syn-key">"${esc(keyName)}"</span><span style="color:var(--ink-3)">:</span>` : '';
+    if (val === null) return `<div class="jt-node"><div class="jt-row">${kHtml}<span class="syn-null">null</span></div></div>`;
+    const t = typeof val;
+    if (t === 'string') return `<div class="jt-node"><div class="jt-row">${kHtml}<span class="syn-str">"${esc(val)}"</span></div></div>`;
+    if (t === 'number') return `<div class="jt-node"><div class="jt-row">${kHtml}<span class="syn-num">${val}</span></div></div>`;
+    if (t === 'boolean') return `<div class="jt-node"><div class="jt-row">${kHtml}<span class="syn-bool">${val}</span></div></div>`;
+    const isArr = Array.isArray(val);
+    const keys = isArr ? val.map((_, i) => i) : Object.keys(val);
+    const openBr = isArr ? '[' : '{';
+    const closeBr = isArr ? ']' : '}';
+    if (!keys.length) return `<div class="jt-node"><div class="jt-row">${kHtml}<span>${openBr}${closeBr}</span></div></div>`;
+    const collapsed = depth >= 2 && keys.length > 6 ? ' collapsed' : '';
+    const countText = isArr ? `${keys.length} 项` : `${keys.length} 键`;
+    const children = keys.map((k) => buildJsonTreeHtml(isArr ? val[k] : val[k], isArr ? null : k, depth + 1)).join('');
+    return `<div class="jt-node${collapsed}"><div class="jt-row jt-branch"><span class="jt-arrow">▼</span>${kHtml}<span>${openBr}</span><span class="jt-meta">${countText}</span></div><div class="jt-children">${children}<div class="jt-row" style="color:var(--ink-3)">${closeBr}</div></div></div>`;
+  }
+
+  function describeCron(fields) {
+    if (!fields || fields.length !== 5) return '';
+    const [m, h, dom, mon, dow] = fields;
+    const dowMap = { '0': '日', '1': '一', '2': '二', '3': '三', '4': '四', '5': '五', '6': '六', '7': '日' };
+    if (m.startsWith('*/') && h === '*' && dom === '*' && mon === '*' && dow === '*') {
+      return `每隔 ${m.slice(2)} 分钟执行一次`;
+    }
+    if (/^\d+$/.test(m) && h === '*' && dom === '*' && mon === '*' && dow === '*') {
+      return `每小时第 ${m} 分钟执行`;
+    }
+    const timeStr = (/^\d+$/.test(h) && /^\d+$/.test(m)) ? `${pad2(h)}:${pad2(m)}` : (h === '*' ? `每小时 ${m} 分` : `${h} 时 ${m} 分`);
+    let dayPart = '每天';
+    if (mon !== '*' && dom !== '*') dayPart = `每年 ${mon} 月 ${dom} 日`;
+    else if (mon !== '*') dayPart = `每年 ${mon} 月`;
+    else if (dom !== '*' && dow === '*') dayPart = `每月 ${dom} 日`;
+    else if (dow === '1-5' && dom === '*') dayPart = '每周一至周五（工作日）';
+    else if ((dow === '0,6' || dow === '6,0' || dow === '6,7') && dom === '*') dayPart = '每周末';
+    else if (/^[0-7]$/.test(dow) && dom === '*') dayPart = `每周${dowMap[dow]}`;
+    else if (dow !== '*' && dom === '*') dayPart = `每周 (${dow})`;
+    else if (dom !== '*' && dow !== '*') dayPart = `每月 ${dom} 日或每周 (${dow})`;
+    return `${dayPart} ${timeStr} 执行`;
+  }
+
+  function headHtml(title, desc, primaryBtn, icon) {
+    const iconBox = icon ? `<div class="tool-head-icon" aria-hidden="true">${icon}</div>` : '';
     return `
       <div class="tool-head">
-        <div class="tool-head-text">
-          <h1 class="tool-title">${title}</h1>
-          <p class="tool-sub">${desc}</p>
+        <div class="tool-head-main">
+          ${iconBox}
+          <div class="tool-head-text">
+            <h1 class="tool-title">${title}</h1>
+            <p class="tool-sub">${desc}</p>
+          </div>
         </div>
         <div class="tool-head-actions">${primaryBtn || ''}</div>
       </div>
@@ -463,15 +523,21 @@
       desc: '粘贴或拖入文件即可实时美化、校验并定位行列错误。',
       render(el, ctx) {
         let indent = 2;
+        let viewMode = 'code';
         let lastOutput = '';
+        let lastParsed = undefined;
         el.innerHTML = `
-          ${headHtml('JSON 格式化', '粘贴或拖入 JSON 文件即可实时美化、压缩与语法校验。', '<button type="button" class="btn btn-primary" id="jsonCopyBtn">复制结果</button>')}
+          ${headHtml('JSON 格式化', '粘贴或拖入 JSON 文件即可实时美化、压缩、树形浏览与语法校验。', '<button type="button" class="btn" id="jsonDlBtn">下载 .json</button><button type="button" class="btn btn-primary" id="jsonCopyBtn">复制结果</button>', ICONS.braces)}
           <div class="control-bar">
             <div class="control-group">
               <div class="seg" role="tablist" id="jsonSeg">
                 <button type="button" class="active" data-indent="2">2 空格</button>
                 <button type="button" data-indent="4">4 空格</button>
                 <button type="button" data-indent="0">压缩</button>
+              </div>
+              <div class="seg" role="tablist" id="jsonViewSeg">
+                <button type="button" class="active" data-v="code">代码</button>
+                <button type="button" data-v="tree">树形</button>
               </div>
               <button type="button" class="btn-text" id="jsonSortBtn">键名排序</button>
               <button type="button" class="btn-text" id="jsonEscBtn">转义</button>
@@ -494,40 +560,72 @@
               <div class="pane-foot"><span id="jsonInMeta">0 字符</span><span>支持拖拽文件</span></div>
             </section>
             <section class="pane">
-              <div class="pane-head"><span class="pane-label">输出</span></div>
+              <div class="pane-head">
+                <span class="pane-label" id="jsonOutLabel">输出（代码）</span>
+                <div class="pane-actions" id="jsonTreeActions" style="display:none;">
+                  <button type="button" class="btn-text" id="jsonExpandAll">展开</button>
+                  <button type="button" class="btn-text" id="jsonCollapseAll">折叠</button>
+                </div>
+              </div>
               <pre class="viewer" id="jsonOut"></pre>
+              <div class="json-tree" id="jsonTree" style="display:none;"></div>
               <div class="pane-foot"><span id="jsonOutMeta">等待输入</span><span id="jsonDepthMeta"></span></div>
             </section>
           </div>
         `;
         const inp = el.querySelector('#jsonIn');
         const out = el.querySelector('#jsonOut');
+        const tree = el.querySelector('#jsonTree');
+        const outLabel = el.querySelector('#jsonOutLabel');
+        const treeActions = el.querySelector('#jsonTreeActions');
         const status = el.querySelector('#jsonStatus');
         const errEl = el.querySelector('#jsonErr');
         const sortObj = (v) => Array.isArray(v) ? v.map(sortObj) : (v && typeof v === 'object' ? Object.keys(v).sort().reduce((a, k) => ((a[k] = sortObj(v[k])), a), {}) : v);
 
+        const renderOutput = () => {
+          const isTree = viewMode === 'tree' && lastParsed !== undefined;
+          out.style.display = isTree ? 'none' : 'block';
+          tree.style.display = isTree ? 'block' : 'none';
+          treeActions.style.display = isTree ? 'flex' : 'none';
+          outLabel.textContent = viewMode === 'tree' ? '输出（树形）' : '输出（代码）';
+          if (isTree) {
+            tree.innerHTML = buildJsonTreeHtml(lastParsed, null, 0);
+            tree.querySelectorAll('.jt-branch').forEach((row) => {
+              row.addEventListener('click', () => row.parentElement.classList.toggle('collapsed'));
+            });
+          } else {
+            out.innerHTML = lastOutput ? highlightJson(lastOutput) : '';
+            out.classList.toggle('wrap', indent === 0);
+          }
+        };
+
         const run = (override) => {
           const raw = inp.value;
-          el.querySelector('#jsonInMeta').textContent = `${raw.length} 字符 · ${formatBytes(byteLen(raw))}`;
+          const inBytes = byteLen(raw);
+          el.querySelector('#jsonInMeta').textContent = `${raw.length} 字符 · ${formatBytes(inBytes)}`;
           if (!raw.trim()) {
-            out.innerHTML = ''; status.textContent = ''; status.className = 'status-msg';
-            errEl.style.display = 'none'; lastOutput = '';
+            lastOutput = ''; lastParsed = undefined;
+            status.textContent = ''; status.className = 'status-msg';
+            errEl.style.display = 'none';
             el.querySelector('#jsonOutMeta').textContent = '等待输入';
             el.querySelector('#jsonDepthMeta').textContent = '';
+            renderOutput();
             return;
           }
           try {
             const parsed = override !== undefined ? override : JSON.parse(raw);
+            lastParsed = parsed;
             lastOutput = indent === 0 ? JSON.stringify(parsed) : JSON.stringify(parsed, null, indent);
-            out.innerHTML = highlightJson(lastOutput);
-            out.classList.toggle('wrap', indent === 0);
+            renderOutput();
             status.textContent = '语法合法'; status.className = 'status-msg ok';
             errEl.style.display = 'none';
             const st = countJsonStats(parsed);
-            el.querySelector('#jsonOutMeta').textContent = formatBytes(byteLen(lastOutput));
+            const outBytes = byteLen(lastOutput);
+            const diffPct = indent === 0 && inBytes > 0 ? `（节省 ${Math.max(0, Math.round((1 - outBytes / inBytes) * 100))}%）` : '';
+            el.querySelector('#jsonOutMeta').textContent = formatBytes(outBytes) + diffPct;
             el.querySelector('#jsonDepthMeta').textContent = `${st.keys} 个键 · 层级 ${st.depth}`;
           } catch (e) {
-            lastOutput = '';
+            lastOutput = ''; lastParsed = undefined;
             status.textContent = '语法错误'; status.className = 'status-msg err';
             errEl.style.display = 'block'; errEl.textContent = locateJsonError(raw, e);
           }
@@ -541,7 +639,23 @@
           el.querySelectorAll('#jsonSeg button').forEach((x) => x.classList.remove('active'));
           b.classList.add('active'); indent = Number(b.dataset.indent); run();
         }));
+        el.querySelectorAll('#jsonViewSeg button').forEach((b) => b.addEventListener('click', () => {
+          el.querySelectorAll('#jsonViewSeg button').forEach((x) => x.classList.remove('active'));
+          b.classList.add('active'); viewMode = b.dataset.v; renderOutput();
+        }));
+        el.querySelector('#jsonExpandAll').addEventListener('click', () => tree.querySelectorAll('.jt-node').forEach((n) => n.classList.remove('collapsed')));
+        el.querySelector('#jsonCollapseAll').addEventListener('click', () => tree.querySelectorAll('.jt-node').forEach((n) => { if (n.querySelector('.jt-children')) n.classList.add('collapsed'); }));
         el.querySelector('#jsonCopyBtn').addEventListener('click', () => lastOutput ? ctx.copy(lastOutput, '已复制 JSON') : ctx.toast('暂无合法结果'));
+        el.querySelector('#jsonDlBtn').addEventListener('click', () => {
+          if (!lastOutput) { ctx.toast('暂无合法 JSON 可下载'); return; }
+          const blob = new Blob([lastOutput], { type: 'application/json;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url; a.download = 'formatted.json';
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 500);
+          ctx.toast('已下载 formatted.json');
+        });
         el.querySelector('#jsonSampleBtn').addEventListener('click', () => {
           inp.value = JSON.stringify({ name: '简工 DevKit', offline: true, version: '2.0', modules: ['json', 'timestamp', 'hash', 'cron'], latencyMs: 0.8, meta: null });
           run();
@@ -585,7 +699,7 @@
         let tz = 'local';
         let paused = false;
         el.innerHTML = `
-          ${headHtml('时间戳转换', '自动识别 10 位秒与 13 位毫秒，支持多时区与快速偏移。', '<button type="button" class="btn btn-primary" id="tsCopySec">复制当前秒级时间戳</button>')}
+          ${headHtml('时间戳转换', '自动识别 10 位秒与 13 位毫秒，支持全部 IANA 时区与日历选时。', '<button type="button" class="btn btn-primary" id="tsCopySec">复制当前秒级时间戳</button>', ICONS.clock)}
           <div class="clock-stage">
             <div>
               <div class="clock-big" id="tsClockSec"></div>
@@ -624,6 +738,7 @@
                 <div class="data-row"><span class="data-key">识别单位</span><span class="data-val" id="tsUnit"></span></div>
                 <div class="data-row"><span class="data-key">目标时区</span><span class="data-val" id="tsOutDate"></span>${copyBtn('data-copy-id="tsOutDate"')}</div>
                 <div class="data-row"><span class="data-key">ISO 8601</span><span class="data-val" id="tsOutIso"></span>${copyBtn('data-copy-id="tsOutIso"')}</div>
+                <div class="data-row"><span class="data-key">星期 / 周数</span><span class="data-val" id="tsOutWeek"></span></div>
                 <div class="data-row"><span class="data-key">相对时间</span><span class="data-val" id="tsOutRel"></span></div>
               </div>
             </section>
@@ -691,6 +806,7 @@
             el.querySelector('#tsUnit').textContent = '';
             el.querySelector('#tsOutDate').textContent = '';
             el.querySelector('#tsOutIso').textContent = '';
+            el.querySelector('#tsOutWeek').textContent = '';
             el.querySelector('#tsOutRel').textContent = '';
           };
           const raw = tsIn.value.trim();
@@ -703,6 +819,7 @@
           el.querySelector('#tsUnit').textContent = isMs ? '毫秒 (ms)' : '秒 (s)';
           el.querySelector('#tsOutDate').textContent = formatDateInZone(ms, tz);
           el.querySelector('#tsOutIso').textContent = d.toISOString();
+          el.querySelector('#tsOutWeek').textContent = getIsoWeekInfo(ms);
           el.querySelector('#tsOutRel').textContent = relativeTime(ms);
         };
         const runDt = () => {
@@ -1021,7 +1138,7 @@
         let map = {};
         let runSeq = 0;
         el.innerHTML = `
-          ${headHtml('MD5 / SHA 哈希', '所有摘要均在本地即时计算，支持粘贴与校验值自动比对。')}
+          ${headHtml('MD5 / SHA 哈希', '所有摘要均在本地即时计算，支持粘贴与校验值高亮比对。', '', ICONS.hash)}
           <div class="control-bar">
             <div class="control-group">
               <div class="seg" id="hashSeg">
@@ -1048,12 +1165,35 @@
         const cmp = el.querySelector('#hashCmp');
         const match = el.querySelector('#hashMatch');
 
+        const HASH_BITS = {
+          'MD5 (32 位)': '128 bit · 32 字符',
+          'MD5 (16 位)': '64 bit · 中间 16 位',
+          'SHA-1': '160 bit · 40 字符',
+          'SHA-256': '256 bit · 64 字符',
+          'SHA-512': '512 bit · 128 字符'
+        };
         const check = () => {
           const t = cmp.value.trim().toLowerCase();
-          if (!t) { match.textContent = ''; return; }
+          out.querySelectorAll('.data-row').forEach((r) => {
+            r.classList.remove('matched');
+            const badge = r.querySelector('.match-badge');
+            if (badge) badge.remove();
+          });
+          if (!t) { match.textContent = ''; match.className = 'status-msg'; return; }
           const hit = Object.entries(map).find(([, v]) => v && v.toLowerCase() === t);
-          match.textContent = hit ? `匹配 ${hit[0]}` : '未匹配任何结果';
-          match.className = hit ? 'status-msg ok' : 'status-msg err';
+          if (hit) {
+            match.textContent = `校验一致：${hit[0]}`;
+            match.className = 'status-msg ok';
+            const row = out.querySelector(`[data-algo="${hit[0]}"]`);
+            if (row) {
+              row.classList.add('matched');
+              const btn = row.querySelector('.btn-copy');
+              if (btn) btn.insertAdjacentHTML('beforebegin', '<span class="match-badge">已匹配</span>');
+            }
+          } else {
+            match.textContent = '未匹配任何结果';
+            match.className = 'status-msg err';
+          }
         };
         const run = async () => {
           const seq = ++runSeq;
@@ -1068,8 +1208,8 @@
           map = nextMap;
           const fmt = (s) => upper ? s.toUpperCase() : s.toLowerCase();
           out.innerHTML = Object.entries(map).map(([k, v]) => `
-            <div class="data-row">
-              <span class="data-key">${k}</span>
+            <div class="data-row" data-algo="${esc(k)}">
+              <span class="data-key"><span>${k}</span><span class="data-key-sub">${HASH_BITS[k] || ''}</span></span>
               <span class="data-val">${fmt(v)}</span>
               ${copyBtn(`data-ch="${esc(fmt(v))}"`)}
             </div>`).join('');
@@ -1102,7 +1242,7 @@
       render(el, ctx) {
         let mode = 'encode', urlSafe = false;
         el.innerHTML = `
-          ${headHtml('Base64 编解码', 'UTF-8 中文安全，支持 URL-Safe 与图片拖入转 Data URL。', '<button type="button" class="btn btn-primary" id="b64Copy">复制结果</button>')}
+          ${headHtml('Base64 编解码', 'UTF-8 中文安全，支持 URL-Safe 与图片拖入转 Data URL。', '<button type="button" class="btn btn-primary" id="b64Copy">复制结果</button>', ICONS.code)}
           <div class="control-bar">
             <div class="control-group">
               <div class="seg" id="b64Seg">
@@ -1204,7 +1344,7 @@
       render(el, ctx) {
         let mode = 'decode', fn = 'component';
         el.innerHTML = `
-          ${headHtml('URL 编解码', '支持 Component 与完整 URI 模式，自动解析查询参数。', '<button type="button" class="btn btn-primary" id="urlCopy">复制结果</button>')}
+          ${headHtml('URL 编解码', '支持 Component 与完整 URI 模式，自动解析查询参数。', '<button type="button" class="btn btn-primary" id="urlCopy">复制结果</button>', ICONS.link)}
           <div class="control-bar">
             <div class="control-group">
               <div class="seg" id="urlMode"><button type="button" class="active" data-m="decode">解码</button><button type="button" data-m="encode">编码</button></div>
@@ -1265,7 +1405,7 @@
       desc: '拆解 Header 与 Payload，自动检查签发和过期时间。',
       render(el, ctx) {
         el.innerHTML = `
-          ${headHtml('JWT 解析', '仅在本地解码查看声明内容，自动判定 Token 是否过期。', '<button type="button" class="btn btn-primary" id="jwtCopyP">复制 Payload</button>')}
+          ${headHtml('JWT 解析', '仅在本地解码查看声明内容，自动判定 Token 是否过期。', '<button type="button" class="btn btn-primary" id="jwtCopyP">复制 Payload</button>', ICONS.key)}
           <div class="control-bar">
             <div class="control-group">
               <button type="button" class="btn-text" id="jwtSample">载入示例 Token</button>
@@ -1331,7 +1471,7 @@
       desc: '逐行高亮新增与删除内容，快速比对配置或代码。',
       render(el, ctx) {
         el.innerHTML = `
-          ${headHtml('文本对比 Diff', '使用 LCS 算法逐行比对差异，清晰标出增删行。')}
+          ${headHtml('文本对比 Diff', '使用 LCS 算法逐行比对差异，清晰标出增删行。', '', ICONS.diff)}
           <div class="control-bar">
             <div class="control-group">
               <button type="button" class="btn-text" id="dfSwap">交换左右</button>
@@ -1392,7 +1532,7 @@
           { n: '色值', p: '#[0-9a-fA-F]{3,6}\\b' }
         ];
         el.innerHTML = `
-          ${headHtml('正则测试', '即时高亮匹配与快捷表达式填充，支持 g / i / m 标志。', '<button type="button" class="btn btn-primary" id="rxCopy">复制匹配项</button>')}
+          ${headHtml('正则测试', '即时高亮匹配与快捷表达式填充，支持 g / i / m 标志。', '<button type="button" class="btn btn-primary" id="rxCopy">复制匹配项</button>', ICONS.regex)}
           <div class="row-inline">
             <input type="text" class="input-field mono" id="rxPat" style="flex:1;min-width:200px;" value="[\\w.-]+@[\\w.-]+\\.[a-zA-Z]{2,}" placeholder="输入正则表达式" />
             <div class="seg" id="rxFlags">
@@ -1462,7 +1602,7 @@
         const opts = { upper: true, lower: true, num: true, sym: true };
         let items = [];
         el.innerHTML = `
-          ${headHtml('UUID / 密码生成', '基于 crypto.getRandomValues 安全随机生成，支持熵值评估。', '<button type="button" class="btn btn-primary" id="genBtn">重新生成</button>')}
+          ${headHtml('UUID / 密码生成', '基于 crypto.getRandomValues 安全随机生成，支持熵值评估。', '<button type="button" class="btn btn-primary" id="genBtn">重新生成</button>', ICONS.dice)}
           <div class="control-bar">
             <div class="control-group">
               <div class="seg" id="genSeg"><button type="button" class="active" data-m="uuid">UUID v4</button><button type="button" data-m="pwd">随机密码</button></div>
@@ -1544,7 +1684,7 @@
           { id: 'r16', r: 16, l: '十六进制 (HEX)' }
         ];
         el.innerHTML = `
-          ${headHtml('进制转换', '在任意一栏输入，其余三栏即时同步换算。')}
+          ${headHtml('进制转换', '在任意一栏输入，其余三栏即时同步换算。', '', ICONS.binary)}
           <div class="control-bar"><span class="status-msg" id="baseMeta"></span><button type="button" class="btn-text" id="baseClear">清空</button></div>
           <div class="data-list">
             ${defs.map((d) => `<div class="data-row"><span class="data-key">${d.l}</span><input type="text" class="data-input" id="${d.id}" data-r="${d.r}" spellcheck="false" placeholder="输入数值" />${copyBtn(`data-cb="${d.id}"`)}</div>`).join('')}
@@ -1585,7 +1725,7 @@
       desc: 'HEX、RGB、HSL 双向联动，并实时计算 WCAG 对比度。',
       render(el, ctx) {
         el.innerHTML = `
-          ${headHtml('颜色转换', '点击色块取色，实时检查白底与黑底上的 WCAG 对比度。', '<button type="button" class="btn btn-primary" id="colCopyHex">复制 HEX</button>')}
+          ${headHtml('颜色转换', '点击色块取色，实时检查白底与黑底上的 WCAG 对比度。', '<button type="button" class="btn btn-primary" id="colCopyHex">复制 HEX</button>', ICONS.palette)}
           <div class="color-layout">
             <div class="color-well" id="colWell" style="background:#0055FF;" title="点击打开取色器">
               <input type="color" id="colPick" value="#0055ff" aria-label="选择颜色" />
@@ -1657,7 +1797,7 @@
       desc: '实时统计字符、单词、行数与字节，内置命名风格与行处理。',
       render(el, ctx) {
         el.innerHTML = `
-          ${headHtml('字数统计与转换', '支持中英文混合词数统计、大小写命名风格互转与行去重排序。', '<button type="button" class="btn btn-primary" id="txCopy">复制文本</button>')}
+          ${headHtml('字数统计与转换', '支持中英文混合词数统计、大小写命名风格互转与行去重排序。', '<button type="button" class="btn btn-primary" id="txCopy">复制文本</button>', ICONS.type)}
           <div class="metrics-row">
             <div class="metric-cell"><div class="metric-num" id="mChar">0</div><div class="metric-lbl">字符</div></div>
             <div class="metric-cell"><div class="metric-num" id="mNoSp">0</div><div class="metric-lbl">不含空白</div></div>
@@ -1735,24 +1875,27 @@
           { n: '每月 1 日', e: '0 0 1 * *' }
         ];
         el.innerHTML = `
-          ${headHtml('Crontab 解析', '按本地时区计算接下来 5 次触发时间，支持常用周期速填。', '<button type="button" class="btn btn-primary" id="cronCopy">复制表达式</button>')}
+          ${headHtml('Crontab 解析', '中文语义解析并按本地时区预测未来 5 次执行时间与倒计时。', '<button type="button" class="btn btn-primary" id="cronCopy">复制表达式</button>', ICONS.cal)}
           <input type="text" class="input-field mono" id="cronIn" style="font-size:20px;height:52px;text-align:center;letter-spacing:0.08em;" value="0 9 * * 1-5" spellcheck="false" placeholder="分 时 日 月 周" />
           <div class="row-inline" style="justify-content:center;gap:4px;">
             ${presets.map((p) => `<button type="button" class="btn-text" data-ce="${p.e}">${p.n}</button>`).join('')}
           </div>
           <div id="cronErr" class="notice-err" style="display:none;"></div>
+          <div id="cronHuman" class="cron-human" style="display:none;"></div>
           <div class="section-block">
             <h2 class="sub-heading">未来 5 次执行时间</h2>
             <div class="data-list" id="cronOut"></div>
           </div>
         `;
-        const inp = el.querySelector('#cronIn'), out = el.querySelector('#cronOut'), err = el.querySelector('#cronErr');
+        const inp = el.querySelector('#cronIn'), out = el.querySelector('#cronOut'), err = el.querySelector('#cronErr'), human = el.querySelector('#cronHuman');
         const run = () => {
           const res = nextCronRuns(inp.value, 5);
-          if (res.error) { err.style.display = 'block'; err.textContent = res.error; out.innerHTML = ''; return; }
+          if (res.error) { err.style.display = 'block'; err.textContent = res.error; human.style.display = 'none'; out.innerHTML = ''; return; }
           err.style.display = 'none';
+          human.style.display = 'flex';
+          human.innerHTML = `<span class="cron-human-text">${esc(describeCron(res.fields))}</span><span class="cron-human-sub">分(${esc(res.fields[0])}) · 时(${esc(res.fields[1])}) · 日(${esc(res.fields[2])}) · 月(${esc(res.fields[3])}) · 周(${esc(res.fields[4])})</span>`;
           if (!res.runs.length) { out.innerHTML = '<div class="empty-state">近期无匹配的执行时间</div>'; return; }
-          out.innerHTML = res.runs.map((t, i) => `<div class="data-row"><span class="data-key" style="width:68px;">第 ${i + 1} 次</span><span class="data-val">${t}</span></div>`).join('');
+          out.innerHTML = res.runs.map((item, i) => `<div class="data-row"><span class="data-key" style="width:68px;">第 ${i + 1} 次</span><span class="data-val">${item.text}</span><span class="cron-rel">${relativeTime(item.ms)}</span></div>`).join('');
         };
         ctx.setCopyProvider(() => inp.value.trim());
         inp.addEventListener('input', run);
@@ -1773,7 +1916,7 @@
       render(el, ctx) {
         let kind = 'unicode', mode = 'encode';
         el.innerHTML = `
-          ${headHtml('Unicode 与转义', '支持中文与 \\uXXXX 序列互转，以及 HTML 实体编解码。', '<button type="button" class="btn btn-primary" id="uniCopy">复制结果</button>')}
+          ${headHtml('Unicode 与转义', '支持中文与 \\uXXXX 序列互转，以及 HTML 实体编解码。', '<button type="button" class="btn btn-primary" id="uniCopy">复制结果</button>', ICONS.unicode)}
           <div class="control-bar">
             <div class="control-group">
               <div class="seg" id="uniKind"><button type="button" class="active" data-k="unicode">Unicode</button><button type="button" data-k="html">HTML 实体</button></div>

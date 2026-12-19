@@ -1172,6 +1172,7 @@ a:focus-visible,
 /* Braun-inspired Obsidian Precision Clock Dial */
 .clock-stage {
   position: relative;
+  z-index: 20;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1180,27 +1181,12 @@ a:focus-visible,
   padding: 26px 28px;
   border-radius: var(--r-lg);
   border: 1px solid #23262d;
-  background: linear-gradient(155deg, #1b1d22 0%, #101114 100%);
+  background:
+    radial-gradient(280px circle at 92% -10%, rgba(224, 68, 28, 0.18), transparent 70%),
+    linear-gradient(155deg, #1b1d22 0%, #101114 100%);
   box-shadow: 0 10px 30px -12px rgba(17, 18, 20, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  overflow: hidden;
+  overflow: visible;
   color: #f4f4f2;
-}
-
-.clock-stage::after {
-  content: "";
-  position: absolute;
-  top: -70px;
-  right: -50px;
-  width: 260px;
-  height: 260px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(224, 68, 28, 0.16) 0%, transparent 70%);
-  pointer-events: none;
-}
-
-.clock-stage > * {
-  position: relative;
-  z-index: 1;
 }
 
 .clock-big {

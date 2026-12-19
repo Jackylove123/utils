@@ -1548,7 +1548,7 @@
           <div class="split" style="min-height:280px;">
             <section class="pane"><div class="pane-head"><span class="pane-label">测试文本</span></div><textarea class="editor" id="rxText" spellcheck="false">联系邮箱：hello@devkit.local 或 admin@example.org
 发布日期：2026-12-19，内网 IP：192.168.1.10
-强调色：#0055FF，手机号：13800138000</textarea></section>
+强调色：#E0441C，手机号：13800138000</textarea></section>
             <section class="pane"><div class="pane-head"><span class="pane-label">匹配高亮</span></div><div class="rx-preview" id="rxPrev"></div></section>
           </div>
         `;
@@ -1727,13 +1727,13 @@
         el.innerHTML = `
           ${headHtml('颜色转换', '点击色块取色，实时检查白底与黑底上的 WCAG 对比度。', '<button type="button" class="btn btn-primary" id="colCopyHex">复制 HEX</button>', ICONS.palette)}
           <div class="color-layout">
-            <div class="color-well" id="colWell" style="background:#0055FF;" title="点击打开取色器">
-              <input type="color" id="colPick" value="#0055ff" aria-label="选择颜色" />
+            <div class="color-well" id="colWell" style="background:#E0441C;" title="点击打开取色器">
+              <input type="color" id="colPick" value="#e0441c" aria-label="选择颜色" />
             </div>
             <div class="data-list">
-              <div class="data-row"><span class="data-key">HEX</span><input type="text" class="data-input" id="colHex" value="#0055FF" spellcheck="false" />${copyBtn('data-cc="colHex"')}</div>
-              <div class="data-row"><span class="data-key">RGB</span><input type="text" class="data-input" id="colRgb" value="rgb(0, 85, 255)" spellcheck="false" />${copyBtn('data-cc="colRgb"')}</div>
-              <div class="data-row"><span class="data-key">HSL</span><input type="text" class="data-input" id="colHsl" value="hsl(220, 100%, 50%)" spellcheck="false" />${copyBtn('data-cc="colHsl"')}</div>
+              <div class="data-row"><span class="data-key">HEX</span><input type="text" class="data-input" id="colHex" value="#E0441C" spellcheck="false" />${copyBtn('data-cc="colHex"')}</div>
+              <div class="data-row"><span class="data-key">RGB</span><input type="text" class="data-input" id="colRgb" value="rgb(224, 68, 28)" spellcheck="false" />${copyBtn('data-cc="colRgb"')}</div>
+              <div class="data-row"><span class="data-key">HSL</span><input type="text" class="data-input" id="colHsl" value="hsl(12, 78%, 49%)" spellcheck="false" />${copyBtn('data-cc="colHsl"')}</div>
             </div>
           </div>
           <div class="contrast-grid">
@@ -1783,7 +1783,7 @@
           if (val) flashCopy(b);
         }));
         const initRgb = ctx.initialInput ? hexToRgb(ctx.initialInput) : null;
-        apply(initRgb || { r: 0, g: 85, b: 255 });
+        apply(initRgb || { r: 224, g: 68, b: 28 });
       }
     },
 

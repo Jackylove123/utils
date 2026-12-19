@@ -172,6 +172,9 @@
     syncPinBtn();
     renderSidebar();
     workspace.innerHTML = '';
+    workspace.classList.remove('view-enter');
+    void workspace.offsetWidth;
+    workspace.classList.add('view-enter');
     tool.render(workspace, {
       toast,
       copy,

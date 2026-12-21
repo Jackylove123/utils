@@ -748,42 +748,38 @@
             <section class="section-block">
               <h2 class="sub-heading">日期转时间戳</h2>
               <div class="row-inline">
-                <div class="dt-wrap" id="dtWrap">
-                  <input type="text" class="input-field mono" id="dtIn" placeholder="2026-12-19 14:30:00" />
-                  <button type="button" class="dt-cal-btn" id="dtCalBtn" aria-label="打开日历选择器" aria-expanded="false" title="选择日期与时间">${ICONS.cal}</button>
-                  <div class="cal-popover" id="dtPopover" role="dialog" aria-label="选择日期和时间">
-                    <div class="cal-head">
-                      <button type="button" class="cal-nav-btn" id="calPrev" aria-label="上个月">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-                      </button>
-                      <span class="cal-title" id="calTitle"></span>
-                      <button type="button" class="cal-nav-btn" id="calNext" aria-label="下个月">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-                      </button>
-                    </div>
-                    <div class="cal-week"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
-                    <div class="cal-grid" id="calGrid"></div>
-                    <div class="cal-time">
-                      <span class="cal-time-label">时间</span>
-                      <div class="cal-time-inputs">
-                        <input type="number" class="cal-num" id="calH" min="0" max="23" aria-label="时" />
-                        <span>:</span>
-                        <input type="number" class="cal-num" id="calM" min="0" max="59" aria-label="分" />
-                        <span>:</span>
-                        <input type="number" class="cal-num" id="calS" min="0" max="59" aria-label="秒" />
-                      </div>
-                    </div>
-                    <div class="cal-foot">
-                      <div class="cal-quick">
-                        <button type="button" class="btn-text" id="calNow">此刻</button>
-                        <button type="button" class="btn-text" id="calStart">零点</button>
-                        <button type="button" class="btn-text" id="calEnd">末秒</button>
-                      </div>
-                      <button type="button" class="cal-done" id="calDone">完成</button>
+                <input type="text" class="input-field mono" id="dtIn" style="flex:1;min-width:190px;" placeholder="2026-12-19 14:30:00" />
+                <button type="button" class="btn-helper" id="dtZero">今日零点</button>
+              </div>
+              <div class="cal-inline" id="dtCalBox" role="group" aria-label="日历日期时间选择">
+                <div class="cal-head">
+                  <button type="button" class="cal-nav-btn" id="calPrev" aria-label="上个月">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                  </button>
+                  <span class="cal-title" id="calTitle"></span>
+                  <button type="button" class="cal-nav-btn" id="calNext" aria-label="下个月">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                  </button>
+                </div>
+                <div class="cal-week"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+                <div class="cal-grid" id="calGrid"></div>
+                <div class="cal-bar">
+                  <div class="cal-time-group">
+                    <span class="cal-time-label">时间</span>
+                    <div class="cal-time-inputs">
+                      <input type="number" class="cal-num" id="calH" min="0" max="23" aria-label="时" />
+                      <span>:</span>
+                      <input type="number" class="cal-num" id="calM" min="0" max="59" aria-label="分" />
+                      <span>:</span>
+                      <input type="number" class="cal-num" id="calS" min="0" max="59" aria-label="秒" />
                     </div>
                   </div>
+                  <div class="cal-quick">
+                    <button type="button" class="btn-helper compact" id="calNow">此刻</button>
+                    <button type="button" class="btn-helper compact" id="calStart">零点</button>
+                    <button type="button" class="btn-helper compact" id="calEnd">末秒</button>
+                  </div>
                 </div>
-                <button type="button" class="btn-helper" id="dtZero">今日零点</button>
               </div>
               <div class="data-list">
                 <div class="data-row"><span class="data-key">秒 (10 位)</span><span class="data-val" id="dtOutSec"></span>${copyBtn('data-copy-id="dtOutSec"')}</div>
@@ -966,34 +962,28 @@
         document.addEventListener('click', onDocClick);
         ctx.onCleanup(() => document.removeEventListener('click', onDocClick));
         tsIn.addEventListener('input', runTs);
-        dtIn.addEventListener('input', runDt);
         el.querySelectorAll('[data-off]').forEach((b) => b.addEventListener('click', () => {
           tsIn.value = Math.floor(Date.now() / 1000) + Number(b.dataset.off); runTs();
         }));
-        const dtWrap = el.querySelector('#dtWrap');
-        const dtCalBtn = el.querySelector('#dtCalBtn');
-        const dtPopover = el.querySelector('#dtPopover');
         const calTitle = el.querySelector('#calTitle');
         const calGrid = el.querySelector('#calGrid');
         const calH = el.querySelector('#calH');
         const calM = el.querySelector('#calM');
         const calS = el.querySelector('#calS');
-        let calYear = new Date().getFullYear();
-        let calMonth = new Date().getMonth();
-        let selDate = new Date();
+        let selDate = new Date(initMs);
+        let calYear = selDate.getFullYear();
+        let calMonth = selDate.getMonth();
 
-        const parseDtInput = () => {
-          const raw = dtIn.value.trim();
-          const d = new Date(raw.includes('T') ? raw : raw.replace(/-/g, '/'));
-          return (!raw || isNaN(d.getTime())) ? new Date() : d;
+        const syncTimeInputs = (d) => {
+          calH.value = pad2(d.getHours());
+          calM.value = pad2(d.getMinutes());
+          calS.value = pad2(d.getSeconds());
         };
 
         const applySelectedDate = (d) => {
           selDate = new Date(d.getTime());
           dtIn.value = formatDateInZone(selDate.getTime(), 'local');
-          calH.value = pad2(selDate.getHours());
-          calM.value = pad2(selDate.getMinutes());
-          calS.value = pad2(selDate.getSeconds());
+          syncTimeInputs(selDate);
           runDt();
         };
 
@@ -1042,25 +1032,20 @@
           });
         };
 
-        const openCal = () => {
-          selDate = parseDtInput();
-          calYear = selDate.getFullYear();
-          calMonth = selDate.getMonth();
-          calH.value = pad2(selDate.getHours());
-          calM.value = pad2(selDate.getMinutes());
-          calS.value = pad2(selDate.getSeconds());
-          renderCal();
-          dtPopover.classList.add('open');
-          dtCalBtn.setAttribute('aria-expanded', 'true');
-        };
+        syncTimeInputs(selDate);
+        renderCal();
 
-        const closeCal = () => {
-          dtPopover.classList.remove('open');
-          dtCalBtn.setAttribute('aria-expanded', 'false');
-        };
-
-        dtCalBtn.addEventListener('click', () => {
-          dtPopover.classList.contains('open') ? closeCal() : openCal();
+        dtIn.addEventListener('input', () => {
+          runDt();
+          const raw = dtIn.value.trim();
+          const d = new Date(raw.includes('T') ? raw : raw.replace(/-/g, '/'));
+          if (raw && !isNaN(d.getTime())) {
+            selDate = d;
+            calYear = d.getFullYear();
+            calMonth = d.getMonth();
+            syncTimeInputs(d);
+            renderCal();
+          }
         });
         el.querySelector('#calPrev').addEventListener('click', () => {
           calMonth--;
@@ -1104,20 +1089,11 @@
           const d = new Date(selDate.getTime()); d.setHours(23, 59, 59, 0);
           applySelectedDate(d); renderCal();
         });
-        el.querySelector('#calDone').addEventListener('click', closeCal);
-
-        const onCalDocClick = (e) => { if (!dtWrap.contains(e.target)) closeCal(); };
-        const onCalKey = (e) => { if (e.key === 'Escape' && dtPopover.classList.contains('open')) { closeCal(); dtCalBtn.focus(); } };
-        document.addEventListener('click', onCalDocClick);
-        document.addEventListener('keydown', onCalKey);
-        ctx.onCleanup(() => {
-          document.removeEventListener('click', onCalDocClick);
-          document.removeEventListener('keydown', onCalKey);
-        });
 
         el.querySelector('#dtZero').addEventListener('click', () => {
           const d = new Date(); d.setHours(0, 0, 0, 0);
-          dtIn.value = formatDateInZone(d.getTime(), 'local'); runDt();
+          calYear = d.getFullYear(); calMonth = d.getMonth();
+          applySelectedDate(d); renderCal();
         });
         el.querySelectorAll('[data-copy-id]').forEach((b) => b.addEventListener('click', () => {
           const txt = el.querySelector('#' + b.dataset.copyId).textContent;

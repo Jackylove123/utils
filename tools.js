@@ -704,7 +704,7 @@
           ${headHtml('时间戳转换', '自动识别 10 位秒与 13 位毫秒，支持全部 IANA 时区与日历选时。', '<button type="button" class="btn btn-primary" id="tsCopySec">复制当前秒级时间戳</button>', ICONS.clock)}
           <div class="clock-stage">
             <div>
-              <div class="clock-big" id="tsClockSec"></div>
+              <div class="clock-big" id="tsClockSec" title="点击复制秒级时间戳"></div>
               <div class="clock-sub"><span class="live-dot" id="tsLiveDot"></span><span id="tsClockHuman"></span></div>
             </div>
             <div class="clock-controls">
@@ -724,6 +724,13 @@
               </div>
               <button type="button" class="btn" id="tsCopyMs">${ICONS.copy}<span>复制毫秒</span></button>
               <button type="button" class="btn btn-subtle" id="tsPause">${ICONS.pause}<span>暂停</span></button>
+            </div>
+            <div class="clock-zones" id="clockZones">
+              <div class="cz-cell"><span class="cz-label">UTC</span><span class="cz-val" data-cz="UTC">--:--:--</span></div>
+              <div class="cz-cell"><span class="cz-label">北京 · CST</span><span class="cz-val" data-cz="Asia/Shanghai">--:--:--</span></div>
+              <div class="cz-cell"><span class="cz-label">东京 · JST</span><span class="cz-val" data-cz="Asia/Tokyo">--:--:--</span></div>
+              <div class="cz-cell"><span class="cz-label">伦敦 · GMT</span><span class="cz-val" data-cz="Europe/London">--:--:--</span></div>
+              <div class="cz-cell"><span class="cz-label">纽约 · EST</span><span class="cz-val" data-cz="America/New_York">--:--:--</span></div>
             </div>
           </div>
 
@@ -748,36 +755,51 @@
             <section class="section-block">
               <h2 class="sub-heading">日期转时间戳</h2>
               <div class="dt-picker-row" id="dtWrap">
-                <input type="text" class="input-field mono dt-input" id="dtIn" placeholder="2026-12-19 14:30:00" />
-                <button type="button" class="btn dt-cal-btn" id="dtCalBtn" aria-haspopup="dialog" aria-expanded="false" aria-label="打开日历选择日期和时间">
-                  ${ICONS.cal}<span>日历</span>
-                </button>
+                <div class="dt-field" id="dtField" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-controls="dtPopover">
+                  <span class="dt-field-icon" aria-hidden="true">${ICONS.cal}</span>
+                  <input type="text" class="dt-input mono" id="dtIn" placeholder="2026-12-19 14:30:00" autocomplete="off" spellcheck="false" aria-label="日期和时间" />
+                  <svg class="dt-caret" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                </div>
                 <button type="button" class="btn-helper" id="dtZero">今日零点</button>
                 <div class="cal-popover" id="dtPopover" role="dialog" aria-label="选择日期和时间">
-                  <div class="cal-head">
-                    <button type="button" class="cal-nav-btn" id="calPrev" aria-label="上个月">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-                    </button>
-                    <span class="cal-title" id="calTitle"></span>
-                    <button type="button" class="cal-nav-btn" id="calNext" aria-label="下个月">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-                    </button>
-                  </div>
-                  <div class="cal-week"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
-                  <div class="cal-grid" id="calGrid"></div>
-                  <div class="cal-time">
-                    <span class="cal-time-label">时间</span>
-                    <div class="cal-time-inputs">
-                      <input type="number" class="cal-num" id="calH" min="0" max="23" aria-label="时" />
-                      <span>:</span>
-                      <input type="number" class="cal-num" id="calM" min="0" max="59" aria-label="分" />
-                      <span>:</span>
-                      <input type="number" class="cal-num" id="calS" min="0" max="59" aria-label="秒" />
+                  <div class="cal-body">
+                    <div class="cal-main">
+                      <div class="cal-head">
+                        <div class="cal-nav-group">
+                          <button type="button" class="cal-nav-btn" id="calPrevY" aria-label="上一年">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="11 17 6 12 11 7"/><polyline points="18 17 13 12 18 7"/></svg>
+                          </button>
+                          <button type="button" class="cal-nav-btn" id="calPrev" aria-label="上个月">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                          </button>
+                        </div>
+                        <span class="cal-title" id="calTitle"></span>
+                        <div class="cal-nav-group">
+                          <button type="button" class="cal-nav-btn" id="calNext" aria-label="下个月">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+                          </button>
+                          <button type="button" class="cal-nav-btn" id="calNextY" aria-label="下一年">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="13 17 18 12 13 7"/><polyline points="6 17 11 12 6 7"/></svg>
+                          </button>
+                        </div>
+                      </div>
+                      <div class="cal-week"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+                      <div class="cal-grid" id="calGrid"></div>
+                    </div>
+                    <div class="cal-time-panel">
+                      <div class="cal-time-head"><span>时</span><span>分</span><span>秒</span></div>
+                      <div class="cal-time-cols">
+                        <div class="cal-time-col" id="calColH" aria-label="小时"></div>
+                        <div class="cal-time-col" id="calColM" aria-label="分钟"></div>
+                        <div class="cal-time-col" id="calColS" aria-label="秒钟"></div>
+                      </div>
                     </div>
                   </div>
                   <div class="cal-foot">
                     <div class="cal-quick">
                       <button type="button" class="btn-helper compact" id="calNow">此刻</button>
+                      <button type="button" class="btn-helper compact" id="calYesterday">昨天</button>
+                      <button type="button" class="btn-helper compact" id="calTomorrow">明天</button>
                       <button type="button" class="btn-helper compact" id="calStart">零点</button>
                       <button type="button" class="btn-helper compact" id="calEnd">末秒</button>
                     </div>
@@ -802,6 +824,9 @@
           const ms = Date.now();
           el.querySelector('#tsClockSec').textContent = Math.floor(ms / 1000);
           el.querySelector('#tsClockHuman').textContent = `${formatDateInZone(ms, tz)} · ${ms}`;
+          el.querySelectorAll('[data-cz]').forEach((node) => {
+            node.textContent = formatDateInZone(ms, node.dataset.cz).slice(5);
+          });
         };
         const runTs = () => {
           const clearTs = () => {
@@ -849,6 +874,7 @@
         ctx.onCleanup(() => clearInterval(timer));
         ctx.setCopyProvider(() => el.querySelector('#tsOutDate').textContent || String(Math.floor(Date.now() / 1000)));
 
+        el.querySelector('#tsClockSec').addEventListener('click', () => ctx.copy(String(Math.floor(Date.now() / 1000)), '已复制秒级时间戳'));
         el.querySelector('#tsCopySec').addEventListener('click', () => ctx.copy(String(Math.floor(Date.now() / 1000)), '已复制秒级时间戳'));
         el.querySelector('#tsCopyMs').addEventListener('click', (e) => {
           ctx.copy(String(Date.now()), '已复制毫秒级时间戳');
@@ -970,16 +996,53 @@
           tsIn.value = Math.floor(Date.now() / 1000) + Number(b.dataset.off); runTs();
         }));
         const dtWrap = el.querySelector('#dtWrap');
-        const dtCalBtn = el.querySelector('#dtCalBtn');
+        const dtField = el.querySelector('#dtField');
         const dtPopover = el.querySelector('#dtPopover');
         const calTitle = el.querySelector('#calTitle');
         const calGrid = el.querySelector('#calGrid');
-        const calH = el.querySelector('#calH');
-        const calM = el.querySelector('#calM');
-        const calS = el.querySelector('#calS');
+        const calColH = el.querySelector('#calColH');
+        const calColM = el.querySelector('#calColM');
+        const calColS = el.querySelector('#calColS');
         let selDate = new Date(initMs);
         let calYear = selDate.getFullYear();
         let calMonth = selDate.getMonth();
+
+        const buildTimeCol = (colEl, count, kind) => {
+          colEl.innerHTML = Array.from({ length: count }, (_, v) =>
+            `<button type="button" class="cal-time-opt" data-kind="${kind}" data-v="${v}">${pad2(v)}</button>`
+          ).join('');
+          colEl.querySelectorAll('.cal-time-opt').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const v = Number(btn.dataset.v);
+              const next = new Date(selDate.getTime());
+              if (kind === 'h') next.setHours(v);
+              else if (kind === 'm') next.setMinutes(v);
+              else next.setSeconds(v);
+              applySelectedDate(next);
+              syncTimeCols(next, false);
+            });
+          });
+        };
+        buildTimeCol(calColH, 24, 'h');
+        buildTimeCol(calColM, 60, 'm');
+        buildTimeCol(calColS, 60, 's');
+
+        const syncTimeCols = (d, doScroll) => {
+          const targets = [
+            [calColH, d.getHours()],
+            [calColM, d.getMinutes()],
+            [calColS, d.getSeconds()]
+          ];
+          targets.forEach(([col, activeVal]) => {
+            col.querySelectorAll('.cal-time-opt').forEach((btn) => {
+              const on = Number(btn.dataset.v) === activeVal;
+              btn.classList.toggle('active', on);
+              if (on && doScroll) {
+                col.scrollTop = Math.max(0, btn.offsetTop - col.clientHeight / 2 + btn.clientHeight / 2);
+              }
+            });
+          });
+        };
 
         const parseDtInput = () => {
           const raw = dtIn.value.trim();
@@ -987,16 +1050,9 @@
           return (!raw || isNaN(d.getTime())) ? new Date() : d;
         };
 
-        const syncTimeInputs = (d) => {
-          calH.value = pad2(d.getHours());
-          calM.value = pad2(d.getMinutes());
-          calS.value = pad2(d.getSeconds());
-        };
-
         const applySelectedDate = (d) => {
           selDate = new Date(d.getTime());
           dtIn.value = formatDateInZone(selDate.getTime(), 'local');
-          syncTimeInputs(selDate);
           runDt();
         };
 
@@ -1033,9 +1089,9 @@
                 Number(btn.dataset.y),
                 Number(btn.dataset.m),
                 Number(btn.dataset.d),
-                Math.max(0, Math.min(23, Number(calH.value) || 0)),
-                Math.max(0, Math.min(59, Number(calM.value) || 0)),
-                Math.max(0, Math.min(59, Number(calS.value) || 0))
+                selDate.getHours(),
+                selDate.getMinutes(),
+                selDate.getSeconds()
               );
               calYear = next.getFullYear();
               calMonth = next.getMonth();
@@ -1049,18 +1105,24 @@
           selDate = parseDtInput();
           calYear = selDate.getFullYear();
           calMonth = selDate.getMonth();
-          syncTimeInputs(selDate);
           renderCal();
           dtPopover.classList.add('open');
-          dtCalBtn.setAttribute('aria-expanded', 'true');
+          dtField.classList.add('open');
+          dtField.setAttribute('aria-expanded', 'true');
+          requestAnimationFrame(() => syncTimeCols(selDate, true));
         };
 
         const closeCal = () => {
           dtPopover.classList.remove('open');
-          dtCalBtn.setAttribute('aria-expanded', 'false');
+          dtField.classList.remove('open');
+          dtField.setAttribute('aria-expanded', 'false');
         };
 
-        dtCalBtn.addEventListener('click', () => {
+        dtField.addEventListener('click', (e) => {
+          if (e.target === dtIn) {
+            if (!dtPopover.classList.contains('open')) openCal();
+            return;
+          }
           dtPopover.classList.contains('open') ? closeCal() : openCal();
         });
 
@@ -1072,10 +1134,14 @@
             selDate = d;
             calYear = d.getFullYear();
             calMonth = d.getMonth();
-            syncTimeInputs(d);
-            if (dtPopover.classList.contains('open')) renderCal();
+            if (dtPopover.classList.contains('open')) {
+              renderCal();
+              syncTimeCols(d, true);
+            }
           }
         });
+        el.querySelector('#calPrevY').addEventListener('click', () => { calYear--; renderCal(); });
+        el.querySelector('#calNextY').addEventListener('click', () => { calYear++; renderCal(); });
         el.querySelector('#calPrev').addEventListener('click', () => {
           calMonth--;
           if (calMonth < 0) { calMonth = 11; calYear--; }
@@ -1086,42 +1152,33 @@
           if (calMonth > 11) { calMonth = 0; calYear++; }
           renderCal();
         });
-        [calH, calM, calS].forEach((inp, idx) => {
-          const max = idx === 0 ? 23 : 59;
-          inp.addEventListener('input', () => {
-            const raw = inp.value;
-            if (raw === '') return;
-            const v = Math.max(0, Math.min(max, Number(raw) || 0));
-            const next = new Date(selDate.getTime());
-            if (idx === 0) next.setHours(v);
-            else if (idx === 1) next.setMinutes(v);
-            else next.setSeconds(v);
-            selDate = next;
-            dtIn.value = formatDateInZone(selDate.getTime(), 'local');
-            runDt();
-          });
-          inp.addEventListener('blur', () => {
-            const v = Math.max(0, Math.min(max, Number(inp.value) || 0));
-            inp.value = pad2(v);
-          });
-        });
         el.querySelector('#calNow').addEventListener('click', () => {
           const d = new Date();
           calYear = d.getFullYear(); calMonth = d.getMonth();
-          applySelectedDate(d); renderCal();
+          applySelectedDate(d); renderCal(); syncTimeCols(d, true);
         });
         el.querySelector('#calStart').addEventListener('click', () => {
           const d = new Date(selDate.getTime()); d.setHours(0, 0, 0, 0);
-          applySelectedDate(d); renderCal();
+          applySelectedDate(d); renderCal(); syncTimeCols(d, true);
         });
         el.querySelector('#calEnd').addEventListener('click', () => {
           const d = new Date(selDate.getTime()); d.setHours(23, 59, 59, 0);
-          applySelectedDate(d); renderCal();
+          applySelectedDate(d); renderCal(); syncTimeCols(d, true);
+        });
+        el.querySelector('#calYesterday').addEventListener('click', () => {
+          const d = new Date(selDate.getTime() - 86400000);
+          calYear = d.getFullYear(); calMonth = d.getMonth();
+          applySelectedDate(d); renderCal(); syncTimeCols(d, true);
+        });
+        el.querySelector('#calTomorrow').addEventListener('click', () => {
+          const d = new Date(selDate.getTime() + 86400000);
+          calYear = d.getFullYear(); calMonth = d.getMonth();
+          applySelectedDate(d); renderCal(); syncTimeCols(d, true);
         });
         el.querySelector('#calDone').addEventListener('click', closeCal);
 
         const onCalDocClick = (e) => { if (!dtWrap.contains(e.target)) closeCal(); };
-        const onCalKey = (e) => { if (e.key === 'Escape' && dtPopover.classList.contains('open')) { closeCal(); dtCalBtn.focus(); } };
+        const onCalKey = (e) => { if (e.key === 'Escape' && dtPopover.classList.contains('open')) { closeCal(); dtIn.focus(); } };
         document.addEventListener('click', onCalDocClick);
         document.addEventListener('keydown', onCalKey);
         ctx.onCleanup(() => {
@@ -1133,7 +1190,7 @@
           const d = new Date(); d.setHours(0, 0, 0, 0);
           calYear = d.getFullYear(); calMonth = d.getMonth();
           applySelectedDate(d);
-          if (dtPopover.classList.contains('open')) renderCal();
+          if (dtPopover.classList.contains('open')) { renderCal(); syncTimeCols(d, true); }
         });
         el.querySelectorAll('[data-copy-id]').forEach((b) => b.addEventListener('click', () => {
           const txt = el.querySelector('#' + b.dataset.copyId).textContent;
@@ -1150,13 +1207,13 @@
       category: 'encode',
       icon: ICONS.hash,
       keywords: ['md5', 'sha1', 'sha256', 'sha512', 'hash', '哈希', '摘要', '加密'],
-      desc: '纯本地实时计算 MD5、SHA-1、SHA-256，支持拖拽文本与校验比对。',
+      desc: '实时计算 MD5、SHA-1、SHA-256 与 SHA-512 摘要，支持校验值高亮比对。',
       render(el, ctx) {
         let upper = false;
         let map = {};
         let runSeq = 0;
         el.innerHTML = `
-          ${headHtml('MD5 / SHA 哈希', '所有摘要均在本地即时计算，支持粘贴与校验值高亮比对。', '', ICONS.hash)}
+          ${headHtml('MD5 / SHA 哈希', '实时计算 MD5、SHA-1、SHA-256 与 SHA-512 摘要，支持校验值高亮比对。', '', ICONS.hash)}
           <div class="control-bar">
             <div class="control-group">
               <div class="seg" id="hashSeg">
@@ -1426,7 +1483,7 @@
       desc: '拆解 Header 与 Payload，自动检查签发和过期时间。',
       render(el, ctx) {
         el.innerHTML = `
-          ${headHtml('JWT 解析', '仅在本地解码查看声明内容，自动判定 Token 是否过期。', '<button type="button" class="btn btn-primary" id="jwtCopyP">复制 Payload</button>', ICONS.key)}
+          ${headHtml('JWT 解析', '拆解 Header 与 Payload 声明，自动校验签发与过期状态。', '<button type="button" class="btn btn-primary" id="jwtCopyP">复制 Payload</button>', ICONS.key)}
           <div class="control-bar">
             <div class="control-group">
               <button type="button" class="btn-helper" id="jwtSample">载入示例 Token</button>
